@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "modelCommit": "c0620cd4f06a1a106a734891bd22b4b487ad7f9e",
-  "releaseTag": "models-c0620cd4f06a1a106a734891",
-  "bundle": "maaend-models-c0620cd4f06a1a106a734891.tar.gz",
-  "checksum": "maaend-models-c0620cd4f06a1a106a734891.tar.gz.sha256",
-  "manifest": "maaend-models-c0620cd4f06a1a106a734891.manifest.json",
+  "modelCommit": "8fb78b9a6f7e39fc8e3b396b58d47b3404947090",
+  "releaseTag": "models-8fb78b9a6f7e39fc8e3b396b",
+  "bundle": "maaend-models-8fb78b9a6f7e39fc8e3b396b.tar.gz",
+  "checksum": "maaend-models-8fb78b9a6f7e39fc8e3b396b.tar.gz.sha256",
+  "manifest": "maaend-models-8fb78b9a6f7e39fc8e3b396b.manifest.json",
   "source": {
     "repository": "https://github.com/MaaEnd/MaaEnd-AI.git",
     "submodulePath": "assets/resource/model"

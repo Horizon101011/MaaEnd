@@ -83,7 +83,7 @@
             "[Anchor]DeliveryJobsRedistributionBidAction"
         ]
     },
-    "DeliveryJobsSelectedBidLocationIcon": {
+    "DeliveryJobsCheckSelectedBidLocationIcon": {
         "desc": "识别当前选中的运送委托报价的地点图标",
         "recognition": "TemplateMatch",
         "roi": [
@@ -97,10 +97,10 @@
         "post_delay": 0,
         "rate_limit": 0
     },
-    "DeliveryJobsSelectedBidPriceOCR": {
+    "DeliveryJobsCheckSelectedBidPriceText": {
         "desc": "识别当前选中的运送委托报价",
         "recognition": "OCR",
-        "roi": "DeliveryJobsSelectedBidLocationIcon",
+        "roi": "DeliveryJobsCheckSelectedBidLocationIcon",
         "roi_offset": [
             137,
             16,
@@ -108,7 +108,6 @@
             -2
         ],
         "expected": [
-            // @i18n-skip
             "\\d+(?:[.,]\\d+)?"
         ],
         "replace": [
@@ -126,8 +125,8 @@
         "desc": "获取当前选中的运送委托报价",
         "recognition": "And",
         "all_of": [
-            "DeliveryJobsSelectedBidLocationIcon",
-            "DeliveryJobsSelectedBidPriceOCR"
+            "DeliveryJobsCheckSelectedBidLocationIcon",
+            "DeliveryJobsCheckSelectedBidPriceText"
         ],
         "box_index": 1,
         "pre_delay": 0,
@@ -205,7 +204,7 @@
         // 本节点第一次执行时，ListCompleteRecognition 会把 roi 内画面截成模板
         // ListCompleteRecognition/DeliveryJobsItemListAtTop.png 并把 ready 置为 true；
         // 此后每轮都用该模板与当前画面比对，判断列表是否已停住，比对不过就重新截模板。
-        // 装箱流程开始新一轮扫描时（DeliveryJobsStartFill{地区}Priority{N} 的 PipelineOverrideAction）置回 false，
+        // 装箱流程开始新一轮扫描时（DeliveryJobsStartFill{地区}Priority{N} 的 PipelineOverride）置回 false，
         // 强制重新截模板。这里写死只会影响首次运行前的初值，改动不影响运行期判定。
         "attach": {
             "ready": false
@@ -266,7 +265,7 @@
         ],
         // 与 DeliveryJobsItemListAtTop 同一套运行期状态，模板为
         // ListCompleteRecognition/DeliveryJobsItemListAtBottom.png：首次执行截模板并置 ready=true，
-        // 装箱流程开始新一轮扫描时由 PipelineOverrideAction 置回 false。
+        // 装箱流程开始新一轮扫描时由 PipelineOverride 置回 false。
         "attach": {
             "ready": false
         }
@@ -517,6 +516,38 @@
         "post_delay": 0,
         "rate_limit": 0,
         "next": [
+            // 如果选择了今日不再提示，会直接跳到奖励界面
+            "DeliveryJobsQuickTransferReward",
+            "DeliveryJobsDontRemindAgainForToday"
+        ]
+    },
+    "DeliveryJobsCheckBox": {
+        "desc": "检查今日不再提示的复选框是否存在",
+        "recognition": "TemplateMatch",
+        "roi": [
+            517,
+            394,
+            193,
+            68
+        ],
+        "template": "DeliveryJobs/CheckBox.png",
+        "pre_delay": 0,
+        "post_delay": 0,
+        "rate_limit": 0
+    },
+    "DeliveryJobsDontRemindAgainForToday": {
+        "desc": "选择今日不再提示的复选框",
+        "recognition": "And",
+        "all_of": [
+            "DeliveryJobsCheckBox",
+            "YellowConfirmButtonType1",
+            "DeliveryJobsCheckQuickTransferConfirmText"
+        ],
+        "pre_delay": 0,
+        "action": "Click",
+        "post_delay": 0,
+        "rate_limit": 0,
+        "next": [
             "DeliveryJobsQuickTransferConfirm"
         ]
     },
@@ -551,7 +582,6 @@
             // "Get %s%d deposit right now and transfer delivery job to another courier?"
             // "すぐに手付取引券%s%dを獲得し、配達任務を外部に依頼します。続行しますか？"
             // "%s%d의 계약금만 받고 운송 의뢰를 다른 사람에게 바로 위탁하시겠습니까?"
-            // @i18n-skip
             "并将运送任务委托他人派送",
             "並將運送任務委託他人運送",
             "(?i)transfer\\s*delivery\\s*job\\s*to\\s*another\\s*courier",
@@ -606,25 +636,33 @@
             "DeliveryJobsQuickTransferBackToLocalDepotNode"
         ]
     },
+    "DeliveryJobsCheckLocalDepotIcon": {
+        "desc": "检查「本地仓储节点」图标是否存在（未选中的状态）",
+        "recognition": "TemplateMatch",
+        "roi": [
+            20,
+            40,
+            200,
+            110
+        ],
+        "template": [
+            "DeliveryJobs/LocalDepotIcon.png"
+        ],
+        "pre_delay": 0,
+        "action": "DoNothing",
+        "post_delay": 0,
+        "rate_limit": 0
+    },
     "DeliveryJobsQuickTransferBackToLocalDepotNode": {
         "desc": "关掉奖励后停在我转交的委托页，点回「本地仓储节点」标签页",
         "recognition": "And",
         "all_of": [
             "InClaimDeliveryJobsNode",
-            // 复用公共文字节点，「本地仓储节点」标签页与主界面标题在同一位置，不需要另建一份
-            "CheckLocalDepotNodeText"
+            "DeliveryJobsCheckLocalDepotIcon"
         ],
-        // box_index 1：用「本地仓储节点」文字框作为点击目标，点回标签页
         "box_index": 1,
         "pre_delay": 0,
         "action": "Click",
-        // target_offset 为 [dx, dy, dw, dh]：上边界下移 15px、下边界不动，点击区收成文字下半部分
-        "target_offset": [
-            0,
-            15,
-            0,
-            -15
-        ],
         "post_delay": 0,
         "rate_limit": 0,
         "next": [

@@ -16,8 +16,11 @@
         "enabled": false,
         "recognition": "And",
         "all_of": [
-            "RefreshText"
+            "RefreshText",
+            "CreditShoppingRefreshReserveCreditGate",
+            "CreditShoppingRefreshCanAfford"
         ],
+        "box_index": 0,
         "action": "Click",
         "post_wait_freezes": {
             "time": 500,

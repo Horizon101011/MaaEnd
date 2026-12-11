@@ -2,7 +2,7 @@
 
 This document describes the file layout and execution flow of `CreditShopping`.  
 Purchase conditions are not a few independent switches but a whole filter chain running from `Item/` to `Flow/`; maintenance must be understood along that chain.  
-This document was updated on November 10, 2026.
+This document was updated on November 18, 2026.
 
 ## File Paths
 
@@ -11,7 +11,7 @@ CreditShopping/
 ├── Flow/                  # Main shopping flow
 │   ├── Entry.json         # Tab detection + enter scan loop
 │   ├── Scan.json          # Shelf scan gate (triggers the buy decision loop)
-│   ├── BuyAction.json     # Three-tier purchase / forced purchase / prudent refresh / attempts exhausted
+│   ├── BuyAction.json     # Three-tier purchase / forced purchase / buy instead when balance runs short / attempts exhausted
 │   ├── BuyItem.json       # Purchase confirm / reserve threshold check
 │   └── Special.json       # Unable to buy while refreshing / refresh items
 ├── Credit/                # Credit management
@@ -23,7 +23,7 @@ CreditShopping/
 │   ├── Priority2Items.json# Purchase Item Option 2: IconRecognition item_ids
 │   ├── Priority3Items.json# Purchase Item Option 3: IconRecognition item_ids
 │   ├── AnyItems.json      # Any purchasable item: full-catalog IconRecognition
-│   └── ShelfChecks.json   # Affordable / discount (offsets from the item box)
+│   └── ShelfChecks.json   # Affordable / discount / unaffordable conditions (for the notice)
 ├── GoToShop.json           # Navigate to shop and switch to credit exchange tab
 └── Reflash.json            # Refresh button / cost / used up / unable to refresh
 ```
@@ -45,7 +45,7 @@ Other related files:
     - A tier has "Automatically collect credits" enabled and its target item [is unaffordable (not enough credit)](#automatic-credit-replenishment) → jump to base to replenish credit and return; tiers with it disabled skip this check.
     - Whether it matches [Purchase Item Option 1 / 2 / 3](#three-tier-purchase-priority) → confirm purchase directly.
     - Whether the current credit is [below the reserve threshold](#credit-point-reserve-threshold) → end the task.
-    - Whether refresh attempts are exhausted, whether to trigger [prudent refresh switching to direct purchase](#force-strategy-and-refresh).
+    - Whether refresh attempts are exhausted, and whether the [balance check before refreshing](#force-strategy-and-refresh) hits.
     - Follow the [force strategy](#force-strategy-and-refresh) to purchase any affordable item / refresh the shelf / end directly.
 4. After confirm, enter the reward UI: IMS A3 adds cultivation items and announces them, then close and continue scanning. Force-buy checks reserve via "held − price" before confirm.
 
@@ -76,7 +76,7 @@ Implemented in `Item/` plus `Item/ShelfChecks.json`; recognition has two layers:
 
 Sold-out cards (dimmed card + "Sold Out") are not matched by IconRecognition, so the Pipeline no longer checks sold-out state separately.
 
-`CreditShoppingBuyPriority{N}` is an And chain: item → affordable → discount → reserve gate, with `box_index: 0` so the click lands on the item cell center. **If a preceding layer misses, the whole chain fails**; troubleshoot in order item → affordable → discount.
+`CreditShoppingBuyPriority{N}` is an And chain: item → affordable → discount → reserve gate. The click takes the discount node's box (`box_index: 2`) and offsets it with `target_offset: [-45, 58, 0, 0]` into the item icon area, so **the discount node's box must stay inside the item cell** — the "Any" case, which switches to an always-true color match, has to set `roi` in the same override (see [Discount Options](#discount-options)). **If a preceding layer misses, the whole chain fails**; troubleshoot in order item → affordable → discount.
 
 Controller differences are maintained separately: the ADB IconRecognition ROI lives in `assets/resource_adb/pipeline/CreditShopping/IconRecognitionRoi.json`, cloud color thresholds in `assets/resource_cloud/pipeline/CreditShopping/Item.json`. The Pipeline does not pin a ROI, so region changes belong in those resource overrides.
 
@@ -91,6 +91,7 @@ The structure is the same for all three tiers, but the default strategies differ
 | Purchase Item Option 3 | Off | Off | Same as above, lower priority |
 
 Each tier can be independently configured: selected items (at least 1 per tier), minimum discount, whether to skip the reserve threshold, whether to allow credit replenishment when unaffordable.
+The `CreditShoppingBuyPriority{N}` nodes ship with `enabled: false` and are switched on only by the `Yes` case of the corresponding tier switch, so turning a tier off cannot leave a live purchase chain behind; do not remove the `enabled: true` override from the `Yes` case.
 Only after all three tiers fail to match does the unified reserve threshold node handle the fallback exit.
 
 ### Credit Point Reserve Threshold
@@ -101,7 +102,11 @@ To make a tier ignore the threshold, modify the corresponding tier's "Unconditio
 
 ### Automatic Credit Replenishment
 
-If a tier has "Automatically collect credits" enabled, and the tier's affordable chain matches, it jumps via `GoToNeedCredit` (`Credit/AutoGetCredits.json`) to the `NeedCredit` node (`DijiangRewards/Entry.json`):
+If a tier has "Automatically collect credits" enabled and the tier's unaffordable chain matches, `AutoGetCredits` (`Credit/AutoGetCredits.json`) jumps through `GoToNeedCredit` to the `NeedCredit` node (`DijiangRewards/Entry.json`); it carries `max_hit: 1`, so credit is replenished at most once per task run.
+
+`CreditShoppingCreditInsufficientNotice` sits after `AutoGetCredits`, so whenever replenishment is still possible it happens first and the notice only fires when the item is still unaffordable afterwards; after announcing it returns to the scan loop. Its criteria are the `Or` of the three `CreditShoppingPriority{N}UnaffordableCondition` nodes (the tier's target item is on the shelf but unaffordable). It does not reference `AutoGetCreditsBuyPriority{N}`, so the auto-get never-match override cannot kill it and it also works across tiers; the tier `No` case turns the matching condition into a never-match. It defaults to `enabled: false` and is turned on by any tier's "Unconditional Purchase" `Yes` case.
+
+When automatic credit replenishment is off, `AutoGetCredits` never matches, so this notice fires on the first unaffordable item — in that configuration there is no replenishment state to wait for.
 
 1. Return to the base reception room, and according to the configuration, gift clues or initiate clue exchange.
 2. The number of one-by-one gifts is controlled by `CreditShoppingClueSend` (`0` = none; with "Give Away All Duplicates" on, the one-click give still runs).
@@ -113,8 +118,8 @@ Each tier has its own independent switch; insufficient refresh cost **will not**
 ### Discount Options
 
 The discount option for each tier modifies the corresponding tier's discount OCR `expected`, or switches to the "Any" case.
-Numeric tiers only rewrite `expected` (e.g. "-25% and above"); the "Any" case replaces the discount node with `DirectHit`, so **no discount badge is checked** — items without a discount are purchased too, matching the "Any" semantics of `AutoStockStaple`.
-Discount rules must cover both the affordable and unaffordable sides.
+Numeric tiers only rewrite `expected` (e.g. "-25% and above"); the "Any" case **stops checking the discount badge** — items without a discount are purchased too, matching the "Any" semantics of `AutoStockStaple`. It writes a full-range `ColorMatch` (`method: 4`, `lower: [0, 0, 0]`, `upper: [255, 255, 255]`) and **must set `roi` and `roi_offset` in the same override**: when an override changes the `recognition` type, MaaFramework re-parses the recognition parameters for the new type, so the node's own `roi` / `roi_offset` (including the `assets/resource_adb` controller override) are not inherited; a missing `roi` matches the whole frame, the box degrades to full screen, and the `box_index: 2` offset click becomes a random point inside that large box.
+Discount rules must cover both the affordable and unaffordable sides (`*Discount` together with `*DiscountCannotAfford`).
 
 ### Force Strategy and Refresh
 
@@ -124,12 +129,16 @@ The fallback after all three tiers fail to match is determined by `CreditShoppin
 | ---------------- | ------------------------------------------------------------ |
 | Exit | Do not purchase any item, do not refresh, end directly |
 | Buy any item | Purchase any affordable item (sold-out cards are not recognized); before confirm, `BuyItemBelowReserve` checks reserve via "held − price", and cancels/stops if insufficient |
-| Strictly buy by whitelist and enable refresh | Attempt to refresh the shelf; can expand to "Prudent refresh" and "Check price before direct buy" |
+| Strictly buy by whitelist and enable refresh | Attempt to refresh the shelf; can expand to "Check balance before refreshing" and "Check price before direct buy" |
 
-**Prudent refresh**: If "Current credit − Refresh cost < Prudent refresh threshold" and there are still purchasable items on the shelf, then do not refresh, but directly purchase instead.
-This threshold and "Reserved Credits" are two independent conditions; do not mix them.
+**Check balance before refreshing** (Refresh sub-option, default off): the condition is "Current credit − Refresh cost < Balance threshold", decided by the single gate node `CreditShoppingRefreshBalanceGate`; the threshold comes from `CreditShoppingRefreshBalanceThreshold` (default 400). Which route it takes is decided by the nested "Buy any item when the balance runs short" switch, which rewrites that gate node's `next`:
 
-**Check price before direct buy** (Refresh sub-option, default on): When enabled, refresh-exhausted / prudent direct buys check reserve via "held − price" before confirm and cancel/stop if insufficient; when disabled, buy first, then the "Reserved Credits" node decides whether to stop.
+- Off (default): `next` points straight at `CreditShoppingNothingToBuy`, ending the task; `CreditShoppingRefreshReserveCreditGate` then also requires the refresh cost and the current credits to be readable, otherwise it does not refresh.
+- On: `next` points at `CreditShoppingPrudentRefresh` and then `RefreshItem` — `CreditShoppingPrudentRefresh` only clicks any affordable item on the shelf (non-discounted included), and only when nothing is affordable does it continue to refresh.
+
+Both routes share one gate node and one balance threshold. It and "Reserved Credits" are two independent conditions; do not mix them.
+
+**Check price before direct buy** (Refresh sub-option, default on): When enabled, refresh-exhausted / balance-short direct buys check reserve via "held − price" before confirm and cancel/stop if insufficient; when disabled, buy first, then the "Reserved Credits" node decides whether to stop.
 
 ## Paths to Modify When Adding New Items
 
@@ -146,7 +155,7 @@ After adding a case, remember to check whether `default_case` also needs to incl
 | Target item not recognized | The tier item node's `attach` (`IconRecognition.item_ids.*`) and the `IconRecognition` ROI |
 | Affordable but not purchasing | The tier's reserve threshold / unconditional purchase switch |
 | Unaffordable but not replenishing credit | The tier's AutoGetCredits switch; the unaffordable side's discount and price color thresholds |
-| Abnormal refresh behavior | `CreditShoppingForce`; prudent refresh threshold |
+| Abnormal refresh behavior | `CreditShoppingForce`; `CreditShoppingRefreshBalanceGate` (including the balance threshold) |
 | Inconsistent behavior between options | `CreditShopping.json`'s `pipeline_override` and scan `next` order |
 
 Maintenance location is done in four layers: Entry (`GoToShop.json`) → Scan Decision (`Flow/`) → Recognition Chain (`Item/` + `ShelfChecks.json`) → Parameter Assembly (task options `attach`).

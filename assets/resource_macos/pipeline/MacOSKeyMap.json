@@ -146,19 +146,11 @@
             }
         }
     },
-    "EnterCameraModeKeyUp": {
+    "GameLauncherWakePressEsc": {
         "action": {
-            "type": "KeyUp",
+            "type": "ClickKey",
             "param": {
-                "key": 15
-            }
-        }
-    },
-    "EnterCameraModeLongPress": {
-        "action": {
-            "type": "KeyDown",
-            "param": {
-                "key": 15
+                "key": 53
             }
         }
     },
@@ -274,14 +266,6 @@
             }
         }
     },
-    "ProtocolSpaceTouchExitTouchRetry": {
-        "action": {
-            "type": "ClickKey",
-            "param": {
-                "key": 3
-            }
-        }
-    },
     "RealTimeAutoPat": {
         "action": {
             "type": "ClickKey",
@@ -291,14 +275,6 @@
         }
     },
     "RealTimeAutoZiplineClick": {
-        "action": {
-            "type": "ClickKey",
-            "param": {
-                "key": 14
-            }
-        }
-    },
-    "RestaurantRuntimeNextKitchen": {
         "action": {
             "type": "ClickKey",
             "param": {
@@ -343,6 +319,38 @@
             "type": "KeyUp",
             "param": {
                 "key": 56
+            }
+        }
+    },
+    "SwitchTeamOperatorPos1Press": {
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": 122
+            }
+        }
+    },
+    "SwitchTeamOperatorPos2Press": {
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": 120
+            }
+        }
+    },
+    "SwitchTeamOperatorPos3Press": {
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": 99
+            }
+        }
+    },
+    "SwitchTeamOperatorPos4Press": {
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": 118
             }
         }
     },
@@ -403,6 +411,38 @@
         }
     },
     "UseConsumableStockTransferReleaseSlot4": {
+        "action": {
+            "type": "KeyUp",
+            "param": {
+                "key": 56
+            }
+        }
+    },
+    "UseConsumableTacticalBackpackTransferBegin": {
+        "action": {
+            "type": "KeyDown",
+            "param": {
+                "key": 56
+            }
+        }
+    },
+    "UseConsumableTacticalBackpackTransferRelease": {
+        "action": {
+            "type": "KeyUp",
+            "param": {
+                "key": 56
+            }
+        }
+    },
+    "UseConsumableTacticalDepotTransferBegin": {
+        "action": {
+            "type": "KeyDown",
+            "param": {
+                "key": 56
+            }
+        }
+    },
+    "UseConsumableTacticalDepotTransferRelease": {
         "action": {
             "type": "KeyUp",
             "param": {
@@ -754,19 +794,107 @@
             }
         }
     },
-    "__ScenePrivateWorldEnterMenuEmail": {
-        "action": {
-            "type": "ClickKey",
-            "param": {
-                "key": 40
-            }
-        }
-    },
     "__ScenePrivateWorldFactoryEnterMenuBluePrint": {
         "action": {
             "type": "ClickKey",
             "param": {
                 "key": 122
+            }
+        }
+    },
+    "__TakePhotoHoldR": {
+        "action": {
+            "type": "KeyDown",
+            "param": {
+                "key": 15
+            }
+        }
+    },
+    "__TakePhotoKeyUp": {
+        "action": {
+            "type": "KeyUp",
+            "param": {
+                "key": 15
+            }
+        }
+    },
+    "__WorldToolFillWaterHoldR": {
+        "action": {
+            "type": "KeyDown",
+            "param": {
+                "key": 15
+            }
+        }
+    },
+    "__WorldToolFillWaterKeyUp": {
+        "action": {
+            "type": "KeyUp",
+            "param": {
+                "key": 15
+            }
+        }
+    },
+    "__WorldToolFillWaterShiftDown": {
+        "action": {
+            "type": "KeyDown",
+            "param": {
+                "key": 56
+            }
+        }
+    },
+    "__WorldToolFillWaterShiftUp": {
+        "action": {
+            "type": "KeyUp",
+            "param": {
+                "key": 56
+            }
+        }
+    },
+    "__WorldToolSprayExit": {
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": 53
+            }
+        }
+    },
+    "__WorldToolSprayHoldR": {
+        "action": {
+            "type": "KeyDown",
+            "param": {
+                "key": 15
+            }
+        }
+    },
+    "__WorldToolSprayKeyUp": {
+        "action": {
+            "type": "KeyUp",
+            "param": {
+                "key": 15
+            }
+        }
+    },
+    "__WorldToolSprayOpenLiquid": {
+        "action": {
+            "type": "ClickKey",
+            "param": {
+                "key": 12
+            }
+        }
+    },
+    "__WorldToolSprayRecenterAltDown": {
+        "action": {
+            "type": "KeyDown",
+            "param": {
+                "key": 58
+            }
+        }
+    },
+    "__WorldToolSprayRecenterAltUp": {
+        "action": {
+            "type": "KeyUp",
+            "param": {
+                "key": 58
             }
         }
     }

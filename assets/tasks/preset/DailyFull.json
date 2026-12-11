@@ -107,7 +107,8 @@
                     "name": "DeliveryJobs"
                 },
                 {
-                    "name": "SeizeDeliveryJobs"
+                    "name": "SeizeDeliveryJobs",
+                    "enabled": false
                 },
                 {
                     "name": "CreditShoppingN2",
@@ -131,7 +132,8 @@
                             "Protohedron"
                         ],
                         "CreditShoppingPriority2DiscountValue": "-95%",
-                        "PrudentRefresh": "Yes",
+                        "CreditShoppingRefreshBalance": "Yes",
+                        "CreditShoppingRefreshBalanceBuy": "Yes",
                         "CreditShoppingRefreshCheckPrice": "No"
                     }
                 },

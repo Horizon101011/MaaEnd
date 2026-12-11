@@ -11,6 +11,7 @@
             "controller": [
                 "ADB",
                 "CloudADB",
+                "CloudWeb",
                 "Linux-Gamescope",
                 "Linux-ScreenCast",
                 "Linux-Wlroots",
@@ -207,7 +208,7 @@
                 {
                     "name": "No",
                     "pipeline_override": {
-                        "CreditShoppingBuyPriority1": {
+                        "AutoGetCreditsBuyPriority1": {
                             "recognition": {
                                 "type": "OCR",
                                 "param": {
@@ -223,7 +224,7 @@
                                 }
                             }
                         },
-                        "AutoGetCreditsBuyPriority1": {
+                        "CreditShoppingPriority1UnaffordableCondition": {
                             "recognition": {
                                 "type": "OCR",
                                 "param": {
@@ -289,6 +290,9 @@
                             "recognition": {
                                 "type": "DirectHit"
                             }
+                        },
+                        "CreditShoppingCreditInsufficientNotice": {
+                            "enabled": true
                         }
                     }
                 },
@@ -499,10 +503,47 @@
                     "description": "$option.DiscountValue.cases.Any.description",
                     "pipeline_override": {
                         "CreditShoppingPriority1Discount": {
-                            "recognition": "DirectHit"
+                            "recognition": "ColorMatch",
+                            "roi": "CreditShoppingPriority1Item",
+                            "roi_offset": [
+                                78,
+                                -14,
+                                -66,
+                                -88
+                            ],
+                            "method": 4,
+                            "lower": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "upper": [
+                                255,
+                                255,
+                                255
+                            ],
+                            "order_by": "Vertical"
                         },
                         "CreditShoppingPriority1DiscountCannotAfford": {
-                            "recognition": "DirectHit"
+                            "recognition": "ColorMatch",
+                            "roi": "CreditShoppingPriority1Item",
+                            "roi_offset": [
+                                78,
+                                -14,
+                                -66,
+                                -88
+                            ],
+                            "method": 4,
+                            "lower": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "upper": [
+                                255,
+                                255,
+                                255
+                            ]
                         }
                     }
                 },
@@ -630,7 +671,7 @@
                 {
                     "name": "No",
                     "pipeline_override": {
-                        "CreditShoppingBuyPriority2": {
+                        "AutoGetCreditsBuyPriority2": {
                             "recognition": {
                                 "type": "OCR",
                                 "param": {
@@ -646,7 +687,7 @@
                                 }
                             }
                         },
-                        "AutoGetCreditsBuyPriority2": {
+                        "CreditShoppingPriority2UnaffordableCondition": {
                             "recognition": {
                                 "type": "OCR",
                                 "param": {
@@ -712,6 +753,9 @@
                             "recognition": {
                                 "type": "DirectHit"
                             }
+                        },
+                        "CreditShoppingCreditInsufficientNotice": {
+                            "enabled": true
                         }
                     }
                 },
@@ -934,10 +978,47 @@
                     "description": "$option.DiscountValue.cases.Any.description",
                     "pipeline_override": {
                         "CreditShoppingPriority2Discount": {
-                            "recognition": "DirectHit"
+                            "recognition": "ColorMatch",
+                            "roi": "CreditShoppingPriority2Item",
+                            "roi_offset": [
+                                78,
+                                -14,
+                                -66,
+                                -88
+                            ],
+                            "method": 4,
+                            "lower": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "upper": [
+                                255,
+                                255,
+                                255
+                            ],
+                            "order_by": "Vertical"
                         },
                         "CreditShoppingPriority2DiscountCannotAfford": {
-                            "recognition": "DirectHit"
+                            "recognition": "ColorMatch",
+                            "roi": "CreditShoppingPriority2Item",
+                            "roi_offset": [
+                                78,
+                                -14,
+                                -66,
+                                -88
+                            ],
+                            "method": 4,
+                            "lower": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "upper": [
+                                255,
+                                255,
+                                255
+                            ]
                         }
                     }
                 },
@@ -1065,7 +1146,7 @@
                 {
                     "name": "No",
                     "pipeline_override": {
-                        "CreditShoppingBuyPriority3": {
+                        "AutoGetCreditsBuyPriority3": {
                             "recognition": {
                                 "type": "OCR",
                                 "param": {
@@ -1081,7 +1162,7 @@
                                 }
                             }
                         },
-                        "AutoGetCreditsBuyPriority3": {
+                        "CreditShoppingPriority3UnaffordableCondition": {
                             "recognition": {
                                 "type": "OCR",
                                 "param": {
@@ -1147,6 +1228,9 @@
                             "recognition": {
                                 "type": "DirectHit"
                             }
+                        },
+                        "CreditShoppingCreditInsufficientNotice": {
+                            "enabled": true
                         }
                     }
                 },
@@ -1357,10 +1441,47 @@
                     "description": "$option.DiscountValue.cases.Any.description",
                     "pipeline_override": {
                         "CreditShoppingPriority3Discount": {
-                            "recognition": "DirectHit"
+                            "recognition": "ColorMatch",
+                            "roi": "CreditShoppingPriority3Item",
+                            "roi_offset": [
+                                78,
+                                -14,
+                                -66,
+                                -88
+                            ],
+                            "method": 4,
+                            "lower": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "upper": [
+                                255,
+                                255,
+                                255
+                            ],
+                            "order_by": "Vertical"
                         },
                         "CreditShoppingPriority3DiscountCannotAfford": {
-                            "recognition": "DirectHit"
+                            "recognition": "ColorMatch",
+                            "roi": "CreditShoppingPriority3Item",
+                            "roi_offset": [
+                                78,
+                                -14,
+                                -66,
+                                -88
+                            ],
+                            "method": 4,
+                            "lower": [
+                                0,
+                                0,
+                                0
+                            ],
+                            "upper": [
+                                255,
+                                255,
+                                255
+                            ]
                         }
                     }
                 },
@@ -1517,7 +1638,7 @@
                     "name": "Refresh",
                     "label": "$option.CreditShoppingForce.cases.Refresh.label",
                     "option": [
-                        "PrudentRefresh",
+                        "CreditShoppingRefreshBalance",
                         "CreditShoppingRefreshCheckPrice"
                     ],
                     "pipeline_override": {
@@ -1540,6 +1661,115 @@
                 }
             ],
             "default_case": "Refresh"
+        },
+        "CreditShoppingRefreshBalance": {
+            "type": "switch",
+            "label": "$option.CreditShoppingRefreshBalance.label",
+            "cases": [
+                {
+                    "name": "Yes",
+                    "option": [
+                        "CreditShoppingRefreshBalanceThreshold",
+                        "CreditShoppingRefreshBalanceBuy"
+                    ],
+                    "pipeline_override": {
+                        "CreditShoppingRefreshBalanceGate": {
+                            "enabled": true
+                        }
+                    }
+                },
+                {
+                    "name": "No",
+                    "pipeline_override": {
+                        "CreditShoppingRefreshBalanceGate": {
+                            "enabled": false
+                        },
+                        "CreditShoppingRefreshReserveCreditGate": {
+                            "recognition": {
+                                "type": "DirectHit"
+                            }
+                        }
+                    }
+                }
+            ],
+            "default_case": "No"
+        },
+        "CreditShoppingRefreshBalanceBuy": {
+            "type": "switch",
+            "label": "$option.CreditShoppingRefreshBalanceBuy.label",
+            "cases": [
+                {
+                    "name": "Yes",
+                    "pipeline_override": {
+                        "CreditShoppingRefreshBalanceGate": {
+                            "next": [
+                                "CreditShoppingPrudentRefresh",
+                                "RefreshItem",
+                                "CreditShoppingNothingToBuy"
+                            ],
+                            "focus": {
+                                "Node.Recognition.Succeeded": "$task.CreditShopping.prudent_refresh_triggered"
+                            }
+                        },
+                        "CreditShoppingRefreshReserveCreditGate": {
+                            "recognition": {
+                                "type": "DirectHit"
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "No",
+                    "pipeline_override": {
+                        "CreditShoppingRefreshBalanceGate": {
+                            "next": [
+                                "CreditShoppingNothingToBuy"
+                            ],
+                            "focus": {
+                                "Node.Recognition.Succeeded": "$task.CreditShopping.refresh_limit_reached"
+                            }
+                        },
+                        "CreditShoppingRefreshReserveCreditGate": {
+                            "recognition": {
+                                "type": "And",
+                                "param": {
+                                    "all_of": [
+                                        "RefreshCost",
+                                        "CreditShoppingReserveCreditReadable"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            ],
+            "default_case": "No"
+        },
+        "CreditShoppingRefreshBalanceThreshold": {
+            "type": "input",
+            "label": "$option.CreditShoppingRefreshBalanceThreshold.label",
+            "inputs": [
+                {
+                    "name": "RefreshBalanceThreshold",
+                    "label": "$option.CreditShoppingRefreshBalanceThreshold.inputs.RefreshBalanceThreshold.label",
+                    "default": "400",
+                    "pipeline_type": "int",
+                    "verify": "^\\d+$"
+                }
+            ],
+            "pipeline_override": {
+                "CreditShoppingRefreshBalanceGate": {
+                    "recognition": {
+                        "type": "Custom",
+                        "param": {
+                            "custom_recognition": "ExpressionRecognition",
+                            "custom_recognition_param": {
+                                "expression": "{CreditShoppingReserveCreditOCRInternal}-{RefreshCost}<{RefreshBalanceThreshold}"
+                            }
+                        }
+                    }
+                }
+            }
         },
         "CreditShoppingRefreshCheckPrice": {
             "type": "switch",
@@ -1584,83 +1814,6 @@
                 }
             ],
             "default_case": "Yes"
-        },
-        "PrudentRefresh": {
-            "type": "switch",
-            "label": "$option.PrudentRefresh.label",
-            "description": "$option.PrudentRefresh.description",
-            "cases": [
-                {
-                    "name": "Yes",
-                    "option": [
-                        "PrudentRefreshThreshold"
-                    ],
-                    "pipeline_override": {
-                        "CreditShoppingPrudentRefresh": {
-                            "enabled": true
-                        }
-                    }
-                },
-                {
-                    "name": "No",
-                    "pipeline_override": {
-                        "CreditShoppingPrudentRefresh": {
-                            "enabled": false
-                        }
-                    }
-                }
-            ],
-            "default_case": "No"
-        },
-        "PrudentRefreshThreshold": {
-            "type": "input",
-            "label": "$option.PrudentRefresh.inputs.PrudentRefreshThreshold.label",
-            "description": "$option.PrudentRefresh.inputs.PrudentRefreshThreshold.description",
-            "inputs": [
-                {
-                    "name": "PrudentRefreshThreshold",
-                    "label": "$option.PrudentRefresh.inputs.PrudentRefreshThreshold.label",
-                    "description": "$option.PrudentRefresh.inputs.PrudentRefreshThreshold.description",
-                    "default": "400",
-                    "pipeline_type": "int",
-                    "verify": "^\\d+$"
-                }
-            ],
-            "pipeline_override": {
-                "CreditShoppingPrudentRefresh": {
-                    "recognition": {
-                        "type": "And",
-                        "param": {
-                            "all_of": [
-                                {
-                                    "recognition": {
-                                        "type": "Custom",
-                                        "param": {
-                                            "custom_recognition": "ExpressionRecognition",
-                                            "custom_recognition_param": {
-                                                "expression": "{CreditShoppingReserveCreditOCRInternal}-{RefreshCost}<{PrudentRefreshThreshold}"
-                                            }
-                                        }
-                                    }
-                                },
-                                {
-                                    "recognition": {
-                                        "type": "And",
-                                        "param": {
-                                            "all_of": [
-                                                "CreditShoppingShelfAnyItem",
-                                                "CreditShoppingShelfAnyCanAfford"
-                                            ],
-                                            "box_index": 0
-                                        }
-                                    }
-                                }
-                            ],
-                            "box_index": 1
-                        }
-                    }
-                }
-            }
         },
         "CreditShoppingReserve": {
             "type": "input",

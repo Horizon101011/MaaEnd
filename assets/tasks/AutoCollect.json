@@ -11,6 +11,7 @@
             "controller": [
                 "ADB",
                 "CloudADB",
+                "CloudWeb",
                 "Linux-Gamescope",
                 "Linux-ScreenCast",
                 "Linux-Wlroots",
@@ -127,7 +128,8 @@
                     "name": "Yes",
                     "option": [
                         "StashBackpackType",
-                        "StashBackpackArea"
+                        "StashBackpackArea",
+                        "AutoCollectMidSweepStash"
                     ],
                     "pipeline_override": {
                         "StashBackpackMain": {
@@ -145,6 +147,58 @@
                 }
             ],
             "default_case": "Yes"
+        },
+        "AutoCollectMidSweepStash": {
+            "type": "switch",
+            "label": "$task.AutoCollect.option.AutoCollectMidSweepStash.label",
+            "cases": [
+                {
+                    "name": "Yes",
+                    "option": [
+                        "AutoCollectMidSweepStashEvery"
+                    ],
+                    "pipeline_override": {
+                        "AutoCollectMidSweepStashCheck": {
+                            "enabled": true
+                        }
+                    }
+                },
+                {
+                    "name": "No",
+                    "pipeline_override": {
+                        "AutoCollectMidSweepStashCheck": {
+                            "enabled": false
+                        }
+                    }
+                }
+            ],
+            "default_case": "No"
+        },
+        "AutoCollectMidSweepStashEvery": {
+            "type": "input",
+            "label": "$task.AutoCollect.option.AutoCollectMidSweepStashEvery.label",
+            "inputs": [
+                {
+                    "name": "AutoCollectMidSweepStashEvery",
+                    "label": "$task.AutoCollect.option.AutoCollectMidSweepStashEvery.label",
+                    "default": "6",
+                    "pipeline_type": "int",
+                    "verify": "^[1-9]\\d*$",
+                    "pattern_msg": "$task.AutoCollect.option.AutoCollectMidSweepStashEvery.pattern_msg"
+                }
+            ],
+            "pipeline_override": {
+                "AutoCollectMidSweepStashCheck": {
+                    "recognition": {
+                        "param": {
+                            "custom_recognition_param": {
+                                "key": "AutoCollect",
+                                "every": "{AutoCollectMidSweepStashEvery}"
+                            }
+                        }
+                    }
+                }
+            }
         },
         "AutoCollectMode": {
             "type": "select",
@@ -386,6 +440,14 @@
                 {
                     "name": "AutoCollectLimit_item_corp_potato_1",
                     "label": "$option.AutoCollectTargetInventory.inputs.item_corp_potato_1.label",
+                    "default": "0",
+                    "pipeline_type": "int",
+                    "verify": "^\\d+$",
+                    "pattern_msg": "$option.AutoCollectTargetInventory.pattern_msg"
+                },
+                {
+                    "name": "AutoCollectLimit_item_plant_grass_spmushroom_1",
+                    "label": "$option.AutoCollectTargetInventory.inputs.item_plant_grass_spmushroom_1.label",
                     "default": "0",
                     "pipeline_type": "int",
                     "verify": "^\\d+$",
@@ -632,6 +694,15 @@
                         "param": {
                             "custom_recognition_param": {
                                 "expression": "{AutoCollectLimit_item_corp_potato_1}>0 && {item_corp_potato_1}>={AutoCollectLimit_item_corp_potato_1}"
+                            }
+                        }
+                    }
+                },
+                "__AutoCollectWulingLoquaciousShroomSkipped": {
+                    "recognition": {
+                        "param": {
+                            "custom_recognition_param": {
+                                "expression": "{AutoCollectLimit_item_plant_grass_spmushroom_1}>0 && {item_plant_grass_spmushroom_1}>={AutoCollectLimit_item_plant_grass_spmushroom_1}"
                             }
                         }
                     }
@@ -1172,6 +1243,28 @@
                             "enabled": true
                         }
                     }
+                },
+                {
+                    "name": "item_plant_grass_spmushroom_1",
+                    "label": "$option.AutoCollectItem.item_plant_grass_spmushroom_1.label",
+                    "icon": "resource/image/UI/Item/item_plant_grass_spmushroom_1.png",
+                    "pipeline_override": {
+                        "__AutoCollectWulingLoquaciousShroomDispatch": {
+                            "enabled": true
+                        },
+                        "__AutoCollectWulingLoquaciousShroomSkipped": {
+                            "enabled": true
+                        },
+                        "AutoCollectWulingLoquaciousShroom1Start": {
+                            "enabled": true
+                        },
+                        "AutoCollectWulingLoquaciousShroom2Start": {
+                            "enabled": true
+                        },
+                        "AutoCollectWulingLoquaciousShroom3Start": {
+                            "enabled": true
+                        }
+                    }
                 }
             ],
             "default_case": [
@@ -1181,7 +1274,8 @@
                 "item_plant_sp_4",
                 "item_plant_tundra_insect_1",
                 "item_plant_tundra_insect_2",
-                "item_corp_potato_1"
+                "item_corp_potato_1",
+                "item_plant_grass_spmushroom_1"
             ]
         }
     }

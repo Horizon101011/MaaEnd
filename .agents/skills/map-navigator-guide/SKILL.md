@@ -56,7 +56,7 @@ description: MaaEnd 自动寻路、地图定位、角色移动与路径导航开
 
 只有当路线本身包含导航器无法自行推断的语义（交互、过图、跳台、外力传送）时，才需要退回到录制完整 `path` 的写法。
 
-**普通坐标点来自 tier 底图时，用 `target_tier` 给当前点消歧。** 使用对象格式 `{ "action": "RUN", "target": [x, y], "target_tier": "Wuling_L4_328" }`；同样适用于其他带位置的普通动作和使用 `target` 的 `HEADING`。`target_tier` 只声明当前坐标的来源层级，绝不代表区域切换，也不改变后续点的上下文；真正的区域校验 / 过图仍由 `ZONE` / `PORTAL` 表达。不要把所有坐标统一强制换算成 base，也不要用 `ZONE` 猜测坐标系：未声明的旧点必须保持原语义。
+**普通坐标点来自 tier 底图时，用 `target_tier` 给当前点消歧。** 使用对象格式 `{ "action": "RUN", "target": [x, y], "target_tier": "Wuling_L4_330" }`；同样适用于其他带位置的普通动作和使用 `target` 的 `HEADING`。`target_tier` 只声明当前坐标的来源层级，绝不代表区域切换，也不改变后续点的上下文；真正的区域校验 / 过图仍由 `ZONE` / `PORTAL` 表达。不要把所有坐标统一强制换算成 base，也不要用 `ZONE` 猜测坐标系：未声明的旧点必须保持原语义。
 
 **终点落在重叠可走面上时必须标 `target_deck_y`。** 游戏是三维的、底图是二维的，走廊 / 天桥 / 屋顶可能压在同一个 `target` 上；不声明时寻路把该格全部可走面当终点，先够到哪张停哪张，而且上下两张常属同一连通块、二维到达判定也通过，所以走错面完全无声。数值是那张面的世界高度，用 MapNavigator 点中目标后从重叠面列表读出（可预览确认是哪一层），不要手估。
 
@@ -64,7 +64,9 @@ description: MaaEnd 自动寻路、地图定位、角色移动与路径导航开
 
 滑索是对作者路线的局部替换，路线不写 `zip` 也会考虑，写 `zip: false` 才关。展开时按边界把路线切段，每段先照作者路线展开当步行基线，滑索比基线省下 `min_gain` 以上才把这段的走路整段换掉；不划算时这段与不开滑索逐点一致。
 
-`ZONE`、除 `RUN` / `NAVMESH` 外的所有动作点、写了 `required: true` 的 `RUN` / `NAVMESH` 点都是段边界，滑索不会跨过，动作照常执行。所以动作点不需要 `required`；只有必须经过的 `RUN` / `NAVMESH` 点才写。
+`ZONE`、除 `RUN` / `NAVMESH` / `JUMP_PAD` 外的所有动作点、写了 `required: true` 的 `RUN` / `NAVMESH` 点都是段边界，滑索不会跨过，动作照常执行。所以动作点不需要 `required`；只有必须经过的 `RUN` / `NAVMESH` 点才写。
+
+`JUMP_PAD` 所在的段先在跳板处拆开各自比滑索，拼起来当基线；一条滑索链整段跨过跳板比它还省 `min_gain` 以上才换，换了就不走跳板；滑索失败后人已在跳板那一侧就从跳板之后重新展开，还在这一侧就从段首重新展开。
 
 某个 `NAVMESH` 点纯步行不可达时，仍会尝试用一条连续滑索链桥接起终两侧可走面；桥接成功优先于盲走兜底。纯步行可达时才按区间成本与收益门槛比较，不能简单按滑索跳数给固定优先级。
 
@@ -138,9 +140,9 @@ MapNavigator 的位置输入完全来自 MapLocator 的逐帧识别结果。**�
 
 ### 日志改动要同步日志分析工具
 
-`tools/MapNavigator` 的 `日志分析` 按固定子串匹配 cpp-algo 日志行（行头函数名、消息文本、`[key=value]` 字段）来还原实测轨迹、规划决策和滑索跳，任一处变化都会让它静默失效：拆分 `PositionProvider::Capture` 就曾让实测地面轨迹整段消失。
+`tools/MapNavigator` 的 `日志分析` 按固定子串匹配 cpp-algo 日志正文与字段（消息文本、`[key=value]` 字段，以及少数仍依赖行头函数名的记录如 `FailNavigation]`）来还原实测轨迹、规划决策和滑索跳，任一处变化都会让它静默失效：拆分 `PositionProvider::Capture` 和将定位日志移入 `LogLocateResult`（后重命名为 `log_locate_result`）都曾让按行头函数名匹配的实测地面轨迹整段消失（现已改为按日志正文 `MapLocator [status=` 匹配）。
 
-改动 MapNavigator / MapLocator 的日志输出（增删改日志行、调整 `VAR(...)` 字段、把日志挪进别的函数或改名）时，即使用户没有提出要求，也主动提醒用户同步：
+新增日志解析应优先匹配日志正文与 `[key=value]` 字段，避免依赖行头函数名。改动 MapNavigator / MapLocator 的日志输出（增删改日志行、调整 `VAR(...)` 字段、改变日志正文前缀或行头仍被引用的函数名）时，即使用户没有提出要求，也主动提醒用户同步：
 
 - `tools/MapNavigator/web/static/js/log_analysis.js` 的解析逻辑；
 - `docs/zh_cn/developers/components/map-navigator.md`、`docs/en_us/` 对应文档和 `tools/MapNavigator/README.md` 中的日志分析描述。

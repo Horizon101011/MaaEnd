@@ -63,6 +63,11 @@
         {
             "level": "map02_lv010",
             "name": "祀的画"
+        },
+        {
+            "level": "map02_lv011",
+            "name": "旧水坝",
+            "manual": true
         }
     ]
 }

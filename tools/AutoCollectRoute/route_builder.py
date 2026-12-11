@@ -10,8 +10,9 @@ from typing import Any
 import registry
 from registry import COLLECT_POINTS_PATH, PROJECT_ROOT, read_json, read_jsonc, route_kind
 
-# (zone_id, 起点, 终点) -> 运行时规划出的步行长度（底图像素），不连通为 None
-WalkFn = Callable[[str, dict[str, Any], dict[str, Any]], "float | None"]
+# (zone_id, 起点, 终点) -> 运行时规划出的步行长度（底图像素），规划失败时为失败类别
+WalkFn = Callable[[str, dict[str, Any], dict[str, Any]], "float | str"]
+DeckFn = Callable[[str, dict[str, Any]], "float | None"]
 
 TELEPORT_ANCHORS_PATH = PROJECT_ROOT / "tools" / "zmdmap" / "data" / "teleport_anchors.json"
 ANCHOR_NAMES_PATH = PROJECT_ROOT / "tools" / "pipeline-generate" / "SceneTeleport" / "anchors.json"
@@ -19,15 +20,19 @@ ANCHOR_NAMES_PATH = PROJECT_ROOT / "tools" / "pipeline-generate" / "SceneTelepor
 # 相邻两点（含高度折算）超过此距离就补一个 NAVMESH，由运行时规划前往。
 # 现有手写路线里采集点之间直走的段最长 13.1 px，更远的都靠录制的路点或 NAVMESH
 STRAIGHT_LEG_MAX_PX = 15.0
-# 步行长度超出直线这么多即需绕行，直走会被地形挡住，同样补 NAVMESH
-DETOUR_RATIO = 1.15
-DETOUR_SLACK_PX = 3.0
-# 直线距离在这以内的点归成一簇：簇与簇之间按步行距离排，簇内按直线排
+# 步行长度比直线多出这么多即需绕行，直走会被地形挡住，同样补 NAVMESH
+BEND_SLACK_PX = 1.0
+# 规划失败的类别：端点不在可走面上，规划器无从判断；端点在禁行区内；两端确实不连通
+OFF_MESH = "off_mesh"
+NO_GO = "no_go"
+APART = "apart"
+# 判不连通、但相距与高差都在此以内的两点站在一处就能采到，按寻路地图缺块处理，照直走
+SAME_SPOT_PX = 1.0
+LEVEL_GAP_M = 2.0
+# 直线距离在这以内的点归成一簇：簇与簇之间按步行距离排，簇内按直线排、绕开走不到的点
 CLUSTER_PX = 20.0
-# 直线距离小于此值的两点按直线计，不查询规划器
-SHORT_LEG_PX = 12.0
 ASSERT_HALF_PX = 10.0
-ANCHOR_CANDIDATES = 3
+ANCHOR_CANDIDATES = 6
 TWO_OPT_ROUNDS = 50
 TWO_OPT_NEIGHBORS = 6
 
@@ -47,10 +52,20 @@ def straight_walk(zone_id: str, a: dict[str, Any], b: dict[str, Any]) -> float:
     return math.hypot(a["u"] - b["u"], a["v"] - b["v"])
 
 
+def no_deck(zone_id: str, point: dict[str, Any]) -> float | None:
+    return None
+
+
+def same_spot(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    if "y" not in a or "y" not in b:
+        return False
+    return math.hypot(a["u"] - b["u"], a["v"] - b["v"]) <= SAME_SPOT_PX and abs(a["y"] - b["y"]) <= LEVEL_GAP_M
+
+
 class WalkDistances:
     """节点间的步行距离：按需向规划器要实走长度，直线距离是它的下界，用来剪掉不必问的点对。
 
-    排序阶段把距离当作对称的、近处按直线算；最终路线逐段用 measure 按真实方向实测。
+    簇与簇之间排序时把距离当作对称的；簇内顺序与最终路线逐段用 measure 按真实方向实测。
     连通关系随查询记录：已知不连通的一对，与两端各自连通的点之间不再查询。
     """
 
@@ -81,13 +96,7 @@ class WalkDistances:
     def exact(self, i: int, j: int) -> float:
         key = (min(i, j), max(i, j))
         if key not in self._sorting:
-            straight = self.lower(i, j)
-            if straight < SHORT_LEG_PX:
-                length = straight
-            elif self._known_apart(i, j):
-                length = math.inf
-            else:
-                length = self.measure(i, j)
+            length = math.inf if self._known_apart(i, j) else self.measure(i, j)
             if math.isinf(length):
                 self._apart.append((i, j))
             else:
@@ -98,8 +107,11 @@ class WalkDistances:
     def measure(self, i: int, j: int) -> float:
         """从 i 走到 j 的实走长度，不连通为 inf。"""
         if (i, j) not in self._measured:
-            walked = self.walk(self.zone_id, self.nodes[i], self.nodes[j])
-            self._measured[(i, j)] = math.inf if walked is None else walked
+            a, b = self.nodes[i], self.nodes[j]
+            walked = self.walk(self.zone_id, a, b)
+            if walked == OFF_MESH or (walked == APART and same_spot(a, b)):
+                walked = self.lower(i, j)
+            self._measured[(i, j)] = math.inf if isinstance(walked, str) else walked
         return self._measured[(i, j)]
 
 
@@ -174,17 +186,33 @@ def clusters_of(points: list[dict[str, Any]]) -> list[list[int]]:
     return list(groups.values())
 
 
-def sweep_cluster(points: list[dict[str, Any]], members: list[int], entry: dict[str, Any]) -> list[int]:
-    """簇内顺序：从离入口最近的点开始，按直线最近邻走完。"""
+def reaches_all(legs: WalkDistances, start: int, targets: set[int]) -> bool:
+    """从 start 出发、途经 targets 里的点能否走遍 targets。"""
+    seen, frontier = {start}, [start]
+    while frontier:
+        here = frontier.pop()
+        for j in targets - seen:
+            if not math.isinf(legs.measure(here, j)):
+                seen.add(j)
+                frontier.append(j)
+    return targets <= seen
+
+
+def sweep_cluster(legs: WalkDistances, members: list[int], entry: int) -> tuple[list[int], list[int]]:
+    """簇内顺序：按直线最近邻走到可达点，优先选走过去后其余点仍都到得了的；返回 (走得到的顺序, 走不到的点)。"""
     rest = set(members)
     order: list[int] = []
     here = entry
     while rest:
-        nearest = min(rest, key=lambda index: straight_walk("", here, points[index]))
-        rest.remove(nearest)
-        order.append(nearest)
-        here = points[nearest]
-    return order
+        nearest = sorted(rest, key=lambda j: legs.lower(here, j))
+        reachable = [j for j in nearest if not math.isinf(legs.measure(here, j))]
+        if not reachable:
+            break
+        keeps = (c for c in reachable if reaches_all(legs, c, rest - {c}))
+        here = next(keeps, reachable[0])
+        rest.remove(here)
+        order.append(here)
+    return order, sorted(rest)
 
 
 class Library:
@@ -259,7 +287,12 @@ class Library:
         return math.sqrt((a["u"] - b["u"]) ** 2 + (a["v"] - b["v"]) ** 2 + rise**2)
 
     def plan(
-        self, map_id: str, point_ids: list[str], walk: WalkFn = straight_walk, kind: str | None = None
+        self,
+        map_id: str,
+        point_ids: list[str],
+        walk: WalkFn = straight_walk,
+        target_deck: DeckFn = no_deck,
+        kind: str | None = None,
     ) -> dict[str, Any]:
         region = self.regions.get(map_id)
         if region is None:
@@ -297,7 +330,7 @@ class Library:
             for c in sorted(range(len(reps)), key=lambda index: dist.lower(start, index)):
                 if dist.lower(start, c) >= best:
                     break
-                best = min(best, dist.exact(start, c))
+                best = min(best, dist.measure(start, c))
             return best
 
         # 起点取首段步行最短的传送点，只排一次序
@@ -307,18 +340,19 @@ class Library:
         order, cut_off = walk_order(dist, start, range(len(reps)))
         cluster_order = order[1:]
         anchor = dist.nodes[start]
+        legs = WalkDistances(zone_id, [*points, anchor], walk)
+        origin = len(points)
         indices: list[int] = []
-        here = anchor
+        here = origin
         for c in cluster_order:
-            swept = sweep_cluster(points, groups[c], here)
-            indices += swept
-            here = points[swept[-1]]
+            swept, stranded = sweep_cluster(legs, groups[c], here)
+            indices += swept + stranded
+            if swept:
+                here = swept[-1]
         unreachable = [i for c in cut_off for i in groups[c]]
 
         # 首点与超出直走上限的一段补 NAVMESH，由运行时规划；其余直走的一段按真实方向实测，
         # 需绕行时同样补 NAVMESH，实测不连通的点单独报出并排除在路线外
-        legs = WalkDistances(zone_id, [*points, anchor], walk)
-        origin = len(points)
         path: list[Any] = [{"action": "ZONE", "zone_id": zone_id}]
         order: list[dict[str, Any]] = []
         blocked: list[str] = []
@@ -326,19 +360,27 @@ class Library:
         for index in indices:
             point = points[index]
             straight = legs.lower(previous, index)
-            navmesh = previous == origin or self.distance(legs.nodes[previous], point) > STRAIGHT_LEG_MAX_PX
-            if not navmesh and straight >= SHORT_LEG_PX:
-                walked = legs.measure(previous, index)
-                if math.isinf(walked):
-                    blocked.append(point["id"])
-                    continue
-                navmesh = walked > straight * DETOUR_RATIO + DETOUR_SLACK_PX
+            walked = legs.measure(previous, index)
+            if math.isinf(walked):
+                blocked.append(point["id"])
+                continue
+            navmesh = (
+                previous == origin
+                or self.distance(legs.nodes[previous], point) > STRAIGHT_LEG_MAX_PX
+                or walked > straight + BEND_SLACK_PX
+            )
             target = [round(point["u"], 2), round(point["v"], 2)]
             if navmesh:
-                path.append({"action": "NAVMESH", "target": target, "target_deck_y": round(point["y"], 2)})
+                step: dict[str, Any] = {"action": "NAVMESH", "target": target}
+                deck_y = target_deck(zone_id, point)
+                if deck_y is not None:
+                    step["target_deck_y"] = deck_y
+                path.append(step)
             path.append([*target, self.types[point["detail_id"]]["action"], True])
             order.append(point)
             previous = index
+        if not order:
+            raise RouteError("所选采集物与附近的传送点均不连通")
 
         return {
             "map": map_id,
@@ -442,12 +484,13 @@ def preview(
     point_ids: list[str],
     kind: str,
     walk: WalkFn = straight_walk,
+    target_deck: DeckFn = no_deck,
     replace: str | None = None,
 ) -> dict[str, Any]:
     """replace 给出已登记的路线时，生成结果用来替换它：采集物不变就沿用原 id，否则按新的采集物重新命名。"""
     if kind not in KIND_NAMES:
         raise RouteError(f"未知的路线类别 {kind}")
-    plan = library.plan(map_id, point_ids, walk, kind)
+    plan = library.plan(map_id, point_ids, walk, target_deck, kind)
     item_ids = [item["item"] for item in plan["items"]]
     old = registry.route_entry(replace) if replace else None
     if old is not None and old["region"] != plan["region"]:
@@ -488,10 +531,11 @@ def apply(
     point_ids: list[str],
     kind: str,
     walk: WalkFn = straight_walk,
+    target_deck: DeckFn = no_deck,
     replace: str | None = None,
 ) -> dict[str, Any]:
     with APPLY_LOCK:
-        result = preview(library, map_id, point_ids, kind, walk, replace)
+        result = preview(library, map_id, point_ids, kind, walk, target_deck, replace)
         route_id = result["id"]
         route_path = PROJECT_ROOT / result["route_file"]
         if route_id != replace and route_path.exists():

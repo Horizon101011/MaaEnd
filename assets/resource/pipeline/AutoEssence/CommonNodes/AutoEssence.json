@@ -89,7 +89,8 @@
                         "GotoTriggerPointSetAnchor_WLYinglungPass",
                         "GotoTriggerPointSetAnchor_WLNorthWulingExclusionZone",
                         "GotoTriggerPointSetAnchor_WLSnowyForest",
-                        "GotoTriggerPointSetAnchor_WLSisPainting"
+                        "GotoTriggerPointSetAnchor_WLSisPainting",
+                        "GotoTriggerPointSetAnchor_WLOldDam"
                     ],
                     "continue": false,
                     "strict": true,
@@ -113,53 +114,30 @@
         }
     },
     "AutoEssenceTargetPrepare": {
-        "desc": "目标模式：首次强制盘点无瑕基质库存（export_inventory）后加载内存仓储；max_hit=1",
+        "desc": "目标模式：复用当前账号库存，缺失或要求刷新时盘点一次",
         "max_hit": 1,
         "pre_delay": 0,
         "action": {
             "type": "Custom",
             "param": {
-                "custom_action": "PipelineOverride",
-                "custom_action_param": {
-                    "patch": {
-                        "EssenceFilterInit": {
-                            "attach": {
-                                "export_inventory": true
-                            }
-                        },
-                        "EssenceFilterCheckItemOCRFallback": {
-                            "action": "StopTask"
-                        },
-                        "EssenceGridClickPending": {
-                            "on_error": [
-                                "EssenceFilterCheckItemOCRFallback"
-                            ]
-                        },
-                        "EssenceFilterMainFailed": {
-                            "action": "StopTask"
-                        },
-                        "EssenceFilterNavigateToInventory": {
-                            "action": "StopTask"
-                        }
-                    }
-                }
+                "custom_action": "AutoEssencePrepareInventoryAction"
             }
         },
         "post_delay": 0,
         "next": [
             // 盘点只做一次：该节点 max_hit=1，[JumpBack] 回跳后重扫 next 时会被跳过，落到加载仓储
-            "[JumpBack]AutoEssenceTargetRunInventoryFilter",
+            "[JumpBack]AutoEssenceRunInventoryFilter",
             "AutoEssenceTargetLoadInventory"
         ],
         "on_error": [
-            "AutoEssenceTargetPrepareFailed"
+            "AutoEssenceInventoryScanFailed"
         ],
         "focus": {
-            "Node.Action.Starting": "📦目标模式：开始盘点基质库存"
+            "Node.Action.Starting": "📦目标模式：检查当前账号的基质库存"
         }
     },
-    "AutoEssenceTargetRunInventoryFilter": {
-        "desc": "目标模式：内联执行 EssenceFilterMain（库存导出）；max_hit=1 保证 [JumpBack] 回跳后不再重跑",
+    "AutoEssenceRunInventoryFilter": {
+        "desc": "目标模式需要刷新账号库存时执行一次基质盘点",
         "max_hit": 1,
         "pre_delay": 0,
         "post_delay": 0,
@@ -167,11 +145,11 @@
             "EssenceFilterMain"
         ],
         "on_error": [
-            "AutoEssenceTargetPrepareFailed"
+            "AutoEssenceInventoryScanFailed"
         ]
     },
     "AutoEssenceTargetLoadInventory": {
-        "desc": "目标模式：将 EssenceInventory.json 载入内存仓储",
+        "desc": "目标模式：加载已验证的账号库存",
         "pre_delay": 0,
         "action": {
             "type": "Custom",
@@ -184,17 +162,17 @@
             "AutoEssenceTargetPlan"
         ],
         "on_error": [
-            "AutoEssenceTargetPrepareFailed"
+            "AutoEssenceInventoryScanFailed"
         ],
         "focus": {
             "Node.Action.Succeeded": "📦目标模式：基质仓储已加载"
         }
     },
-    "AutoEssenceTargetPrepareFailed": {
-        "desc": "目标模式库存盘点失败，禁止空库存开刷",
+    "AutoEssenceInventoryScanFailed": {
+        "desc": "目标模式无法确认基质库存时结束刷取",
         "action": "StopTask",
         "focus": {
-            "Node.Action.Starting": "❌**目标模式：基质库存盘点失败**\n请确认已在基质界面可盘点后重试"
+            "Node.Action.Starting": "❌**基质库存盘点失败**\n请确认已在基质界面可盘点后重试"
         }
     },
     "AutoEssenceTargetPlan": {
@@ -225,6 +203,7 @@
                         "GotoTriggerPointMaybeTeleport_VFTheHub",
                         "GotoTriggerPointMaybeTeleport_WLMarkerStone",
                         "GotoTriggerPointMaybeTeleport_WLNorthWulingExclusionZone",
+                        "GotoTriggerPointMaybeTeleport_WLOldDam",
                         "GotoTriggerPointMaybeTeleport_WLQingboStockade",
                         "GotoTriggerPointMaybeTeleport_WLSisPainting",
                         "GotoTriggerPointMaybeTeleport_WLSnowyForest",
@@ -385,8 +364,13 @@
             "type": "And",
             "param": {
                 "all_of": [
-                    "AutoEssenceEngraveCondition1Matched",
-                    "AutoEssenceEngraveCondition2Matched"
+                    "__AutoEssenceEngraveConditionRowHighlightColor",
+                    "AutoEssenceEngraveCondition1Base_s1_1",
+                    "AutoEssenceEngraveCondition1Base_s1_2",
+                    "AutoEssenceEngraveCondition1Base_s1_3",
+                    "AutoEssenceEngraveCondition1Base_s1_4",
+                    "AutoEssenceEngraveCondition1Base_s1_5",
+                    "AutoEssenceEngraveCondition2OCR"
                 ]
             }
         },
@@ -401,15 +385,17 @@
             "Node.Recognition.Succeeded": "✅预刻写条件正确"
         }
     },
-    "__AutoEssenceEngraveCondition1HighlightColor": {
-        "desc": "预刻写基础条件高亮颜色",
+    // 预刻写条件行会随两段文字长度整体左右挪动，两段之间没有固定分界，
+    // 因此整行一起找高亮、一起 OCR，靠 expected 子串区分条件 1 和条件 2。
+    "__AutoEssenceEngraveConditionRowHighlightColor": {
+        "desc": "预刻写条件整行高亮范围",
         "recognition": {
             "type": "ColorMatch",
             "param": {
                 "roi": [
                     820,
                     545,
-                    286,
+                    410,
                     97
                 ],
                 "method": 40,
@@ -427,56 +413,13 @@
             }
         }
     },
-    "__AutoEssenceEngraveCondition2HighlightColor": {
-        "desc": "预刻写附加/武器条件高亮颜色",
-        "recognition": {
-            "type": "ColorMatch",
-            "param": {
-                "roi": [
-                    1066,
-                    546,
-                    162,
-                    103
-                ],
-                "method": 40,
-                "lower": [
-                    37,
-                    140,
-                    140
-                ],
-                "upper": [
-                    38,
-                    200,
-                    230
-                ],
-                "count": 100
-            }
-        }
-    },
-    "AutoEssenceEngraveCondition1Matched": {
-        "desc": "预刻写条件 1：高亮颜色 + 五项基础属性（默认 OCR 全部，勾选后收窄）",
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": [
-                    "__AutoEssenceEngraveCondition1HighlightColor",
-                    "AutoEssenceEngraveCondition1Base_s1_1",
-                    "AutoEssenceEngraveCondition1Base_s1_2",
-                    "AutoEssenceEngraveCondition1Base_s1_3",
-                    "AutoEssenceEngraveCondition1Base_s1_4",
-                    "AutoEssenceEngraveCondition1Base_s1_5"
-                ]
-            }
-        }
-    },
     "AutoEssenceEngraveCondition1Base_s1_1": {
         "desc": "预刻写条件 1：基础属性 s1_1（默认识别全部文字）",
         "recognition": {
             "type": "OCR",
             "param": {
-                "roi": "__AutoEssenceEngraveCondition1HighlightColor",
+                "roi": "__AutoEssenceEngraveConditionRowHighlightColor",
                 "expected": [
-                    // @i18n-skip
                     ""
                 ],
                 "only_rec": true
@@ -488,9 +431,8 @@
         "recognition": {
             "type": "OCR",
             "param": {
-                "roi": "__AutoEssenceEngraveCondition1HighlightColor",
+                "roi": "__AutoEssenceEngraveConditionRowHighlightColor",
                 "expected": [
-                    // @i18n-skip
                     ""
                 ],
                 "only_rec": true
@@ -502,9 +444,8 @@
         "recognition": {
             "type": "OCR",
             "param": {
-                "roi": "__AutoEssenceEngraveCondition1HighlightColor",
+                "roi": "__AutoEssenceEngraveConditionRowHighlightColor",
                 "expected": [
-                    // @i18n-skip
                     ""
                 ],
                 "only_rec": true
@@ -516,9 +457,8 @@
         "recognition": {
             "type": "OCR",
             "param": {
-                "roi": "__AutoEssenceEngraveCondition1HighlightColor",
+                "roi": "__AutoEssenceEngraveConditionRowHighlightColor",
                 "expected": [
-                    // @i18n-skip
                     ""
                 ],
                 "only_rec": true
@@ -530,24 +470,11 @@
         "recognition": {
             "type": "OCR",
             "param": {
-                "roi": "__AutoEssenceEngraveCondition1HighlightColor",
+                "roi": "__AutoEssenceEngraveConditionRowHighlightColor",
                 "expected": [
-                    // @i18n-skip
                     ""
                 ],
                 "only_rec": true
-            }
-        }
-    },
-    "AutoEssenceEngraveCondition2Matched": {
-        "desc": "预刻写条件 2：高亮颜色 + 对应文字",
-        "recognition": {
-            "type": "And",
-            "param": {
-                "all_of": [
-                    "__AutoEssenceEngraveCondition2HighlightColor",
-                    "AutoEssenceEngraveCondition2OCR"
-                ]
             }
         }
     },
@@ -556,9 +483,8 @@
         "recognition": {
             "type": "OCR",
             "param": {
-                "roi": "__AutoEssenceEngraveCondition2HighlightColor",
+                "roi": "__AutoEssenceEngraveConditionRowHighlightColor",
                 "expected": [
-                    // @i18n-skip
                     ""
                 ],
                 "replace": [
@@ -860,7 +786,6 @@
                     540
                 ],
                 "expected": [
-                    // @i18n-skip
                     "a^"
                 ],
                 "replace": [
@@ -1053,7 +978,6 @@
                     200
                 ],
                 "expected": [
-                    // @i18n-skip
                     "当前未进行基质预刻写",
                     "目前未預刻寫基質",
                     "(?i)No\\s*essence\\s*pre\\s*-?\\s*engraving",
@@ -1085,7 +1009,6 @@
                     1280,
                     200
                 ],
-                // @i18n-skip
                 "expected": [
                     "当前理智不足",
                     "目前理智不足",
@@ -1113,7 +1036,6 @@
                     1280,
                     200
                 ],
-                // @i18n-skip
                 "expected": [
                     "当前理智不足",
                     "目前理智不足",
@@ -1164,7 +1086,6 @@
                     1280,
                     200
                 ],
-                // @i18n-skip
                 "expected": [
                     "当前理智不足",
                     "目前理智不足",
@@ -1305,7 +1226,11 @@
         "action": {
             "type": "Custom",
             "param": {
-                "custom_action": "AutoAltClickAction"
+                "custom_action": "RepeatUntilNotFoundAction",
+                "custom_action_param": {
+                    "custom_action": "AutoAltClickAction",
+                    "wait_node": "AutoEssenceClickObtainButtonRecheck"
+                }
             }
         },
         "next": [
@@ -1496,10 +1421,12 @@
         "post_delay": 1000,
         "next": [
             "AutoEssenceLowSp",
-            //基质筛选开启时进入基质筛选线，完成后自己退出战利品界面并next到"AutoEssenceOnSuccess"
             "EssenceFilterAfterBattleStart",
-            //基质筛选未开启或进入失败时直接关闭战利品界面
-            "AutoEssenceCloseObtainDialog"
+            // 战后筛选未开启（随机、地区模式）时直接离开战利品界面
+            "EssenceFilterAfterBattleExit"
+        ],
+        "on_error": [
+            "EssenceFilterAfterBattleFailed"
         ],
         "focus": {
             "Node.Action.Starting": "👆点击确认领取按钮"
@@ -1618,7 +1545,10 @@
         "next": [
             "AutoEssenceLowSpFallbackLowSp",
             "EssenceFilterAfterBattleStart",
-            "AutoEssenceCloseObtainDialog"
+            "EssenceFilterAfterBattleExit"
+        ],
+        "on_error": [
+            "EssenceFilterAfterBattleFailed"
         ]
     },
     "AutoEssenceLowSpFallbackLowSp": {
@@ -1677,35 +1607,6 @@
             "Node.Action.Starting": "😴**体力不足，任务结束**\n如需继续刷取，请补充足够的体力值~"
         }
     },
-    "AutoEssenceCloseObtainDialog": {
-        "desc": "识别并点击关闭战利品界面的按钮",
-        "recognition": {
-            "type": "TemplateMatch",
-            "param": {
-                "roi": [
-                    630,
-                    430,
-                    420,
-                    260
-                ],
-                "template": [
-                    "Common/Button/CancelButtonType1.png",
-                    "Common/Button/CancelButtonType1Hover.png"
-                ]
-            }
-        },
-        "pre_wait_freezes": 2000,
-        "action": {
-            "type": "Click"
-        },
-        "post_delay": 1000,
-        "next": [
-            "AutoEssenceOnSuccess"
-        ],
-        "focus": {
-            "Node.Action.Starting": "👆点击离开按钮"
-        }
-    },
     "AutoEssenceOnSuccess": {
         "desc": "成功完成一次基质刷取后的守卫节点",
         "pre_delay": 0,
@@ -1719,7 +1620,7 @@
         }
     },
     "AutoEssenceAfterBattleRunEndLootReport": {
-        "desc": "战后筛选整次任务汇总：EssenceFilterFinishAction；max_hit=1 全任务仅输出一次；须由父节点以 [JumpBack] 引用以便继续后续结束流程或体力不足 StopTask；默认关闭",
+        "desc": "战后筛选整次任务汇总：EssenceFilterFinishAction；max_hit=1 全任务仅输出一次；须由父节点以 [JumpBack] 引用以便继续后续结束流程或体力不足 StopTask；默认关闭，只有目标模式开启",
         "enabled": false,
         "max_hit": 1,
         "pre_delay": 0,

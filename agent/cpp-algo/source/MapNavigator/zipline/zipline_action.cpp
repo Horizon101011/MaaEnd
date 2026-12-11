@@ -215,7 +215,7 @@ size_t drop_zipline_chain(Navigator* nav, const char* reason)
     const std::vector<Waypoint>& path = nav->session->current_path;
     const size_t hop = skip_continuous_run(path, nav->session->current_node_idx);
     size_t dropped = 0;
-    while (hop + dropped < path.size() && path[hop + dropped].action == ActionType::ZIPLINE) {
+    while (hop + dropped < path.size() && path[hop + dropped].zipline_hop) {
         ++dropped;
     }
     if (dropped != 0) {
@@ -271,7 +271,7 @@ Result finish_hop(Navigator* nav, const HopCompleted& done)
 
     NoteCanonicalFinalGoalConsumed(nav->session, CurrentAbsoluteNodeIndex(*nav->session), done.at, "zipline_ride_complete");
     NoteInteraction(nav->session);
-    LeaveCurrentWaypoint(nav->session, ActionType::ZIPLINE, "zipline_ride_complete");
+    LeaveCurrentWaypoint(nav->session, ActionType::INTERACT, "zipline_ride_complete");
     ResetOnWaypointAdvance(&nav->runtime_state);
     LogInfo << "Action: ZIPLINE ride landed." << VAR(done.at.x) << VAR(done.at.y) << VAR(done.still_on_tower);
     if (!done.at.zone_id.empty()) {
@@ -352,8 +352,7 @@ bool SkipToHopUnderfoot(Navigator* nav, const char* reason)
     const std::vector<Waypoint>& path = nav->session->current_path;
     const size_t current = nav->session->current_node_idx;
     const size_t hop = skip_continuous_run(path, current);
-    if (hop >= path.size() || path[hop].action != ActionType::ZIPLINE || !path[hop].zipline_hop
-        || !SameTower(path[hop].zipline_hop->mount, *underfoot)) {
+    if (hop >= path.size() || !path[hop].zipline_hop || !SameTower(path[hop].zipline_hop->mount, *underfoot)) {
         return false;
     }
     if (hop > current) {
@@ -370,20 +369,28 @@ Result AbandonZipline(Navigator* nav, const char* reason, const char* detail)
     return abandon_chain_from_ground(nav, reason, detail);
 }
 
+bool ScreenShowsZiplineTower(Navigator* nav)
+{
+    ZiplineIo io { nav };
+    return ZiplineIoCheckMounted(&io) == MountVerdict::OnTower;
+}
+
+void StepOffZiplineTower(Navigator* nav)
+{
+    ZiplineIo io { nav };
+    ZiplineIoDismount(&io);
+    // 刚下来的那几百毫秒移动指令还会被架子吃掉
+    SleepFor(kZiplineLaunchSettleMs);
+}
+
 void LeaveZiplineTower(Navigator* nav)
 {
     ZiplineRide* ride = &nav->runtime_state.zipline_ride;
-    const bool was_on_tower = ZiplineOnTower(*ride);
-    ZiplineIo io { nav };
-    if (was_on_tower) {
-        ZiplineIoDismount(&io);
+    if (ZiplineOnTower(*ride)) {
+        StepOffZiplineTower(nav);
     }
     RecordDismissedHop(ride);
     ResetZiplineHop(ride);
-    // 刚下来的那几百毫秒移动指令还会被架子吃掉
-    if (was_on_tower) {
-        SleepFor(kZiplineLaunchSettleMs);
-    }
 }
 
 Result StartZiplineHop(Navigator* nav, const Waypoint& waypoint, double actual_distance)

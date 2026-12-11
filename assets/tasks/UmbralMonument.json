@@ -9,6 +9,8 @@
                 "other_menu"
             ],
             "controller": [
+                // TODO: CloudWeb 尚未实机验证，验证通过后取消注释
+                // "CloudWeb",
                 "Linux-Gamescope",
                 "Linux-ScreenCast",
                 "Linux-Wlroots",
@@ -95,7 +97,6 @@
                         "UmbralMonumentNameText": {
                             // 山中见犼 / 山中見犼：OCR 会把「犼」识别成「孔」
                             "expected": [
-                                // @i18n-skip
                                 "山中见.",
                                 "山中見.",
                                 "(?i)Howlers\\s*of\\s*the\\s*Crag",

@@ -2,7 +2,7 @@
 
 本文说明 `CreditShopping` 的文件分布与执行流程。  
 购买条件不是几个独立开关，而是从 `Item/` 串到 `Flow/` 的整条筛选链，维护时需按链路理解。  
-该文档更新于 2026 年 11 月 10 日。
+该文档更新于 2026 年 11 月 18 日。
 
 ## 文件路径
 
@@ -11,7 +11,7 @@ CreditShopping/
 ├── Flow/                  # 主购物流程
 │   ├── Entry.json         # 页签检测 + 进入扫描循环
 │   ├── Scan.json          # 货架扫描门控（触发购买决策循环）
-│   ├── BuyAction.json     # 三档购买 / 强制购买 / 稳健刷新 / 次数用尽
+│   ├── BuyAction.json     # 三档购买 / 强制购买 / 余额不足改直购 / 次数用尽
 │   ├── BuyItem.json       # 购买确认 / 保留阈值检查
 │   └── Special.json       # 刷新时无法购买 / 刷新商品
 ├── Credit/                # 信用点管理
@@ -23,7 +23,7 @@ CreditShopping/
 │   ├── Priority2Items.json# 购买物品选项2：IconRecognition item_ids
 │   ├── Priority3Items.json# 购买物品选项3：IconRecognition item_ids
 │   ├── AnyItems.json      # 任意可买物品：全 catalog IconRecognition
-│   └── ShelfChecks.json   # 买得起 / 折扣（相对物品框偏移）
+│   └── ShelfChecks.json   # 买得起 / 折扣 / 买不起条件组合（买不起提示用）
 ├── GoToShop.json           # 导航到商店并切到信用交易所页签
 └── Reflash.json            # 刷新按钮 / 花费 / 次数用尽 / 无法刷新
 ```
@@ -45,7 +45,7 @@ CreditShopping/
     - 某档开启了「自动获取信用点」，且该档目标商品[买不起（信用不够）](#自动补信用) → 跳基建补信用后回来；未开启的档位不做此判断。
     - 是否命中[购买物品选项 1 / 2 / 3](#三档购买优先级) → 直接确认购买。
     - 当前信用是否[低于保留阈值](#保留信用点阈值) → 结束任务。
-    - 刷新次数是否已用尽、是否触发[稳健刷新改直购](#强制策略与刷新)。
+    - 刷新次数是否已用尽、[刷新前余额检查](#强制策略与刷新)是否命中。
     - 按[强制策略](#强制策略与刷新)购买任意可买品 / 刷新货架 / 直接结束。
 4. 点击确认后进入奖励界面：IMS A3 累加培养道具并播报，再关闭回到列表继续扫描。强制购买会在确认前按「持有 − 价格」检查保留阈值。
 
@@ -76,7 +76,7 @@ CreditShopping/
 
 售罄卡（卡片变暗 + 「售罄」）不会被 IconRecognition 命中，所以 Pipeline 不再单独判断未售罄。
 
-`CreditShoppingBuyPriority{N}` 是 And 链：物品 → 买得起 → 折扣 → 保留阈值门控，`box_index: 0` 保证点击落在物品格中心。**前层未命中则整条链失效**，排查时按 物品 → 买得起 → 折扣 顺序看。
+`CreditShoppingBuyPriority{N}` 是 And 链：物品 → 买得起 → 折扣 → 保留阈值门控。点击取折扣节点的识别框（`box_index: 2`），再按 `target_offset: [-45, 58, 0, 0]` 偏移到物品图标区，所以**折扣节点的识别框必须落在物品格上**——「任意」档换成恒真的颜色匹配时，必须把 `roi` 一起写进覆写（见[折扣选项](#折扣选项)）。**前层未命中则整条链失效**，排查时按 物品 → 买得起 → 折扣 顺序看。
 
 控制器差异分开维护：ADB 的 IconRecognition ROI 在 `assets/resource_adb/pipeline/CreditShopping/IconRecognitionRoi.json`，云端颜色阈值在 `assets/resource_cloud/pipeline/CreditShopping/Item.json`。Pipeline 不写死 ROI，改区域时只改对应资源覆盖。
 
@@ -91,6 +91,7 @@ CreditShopping/
 | 购买物品选项3 | 关 | 关 | 同上，更低优先级 |
 
 每档可独立配置：勾选商品（每档至少 1 件）、最低折扣、是否跳过保留阈值、买不起时是否允许补信用。  
+三档的 `CreditShoppingBuyPriority{N}` 在 Pipeline 里默认 `enabled: false`，只由该档开关 `Yes` 分支的 `pipeline_override` 打开；关掉档位后不会留下仍可命中的购买链，改开关时不要删掉 `Yes` 分支的 `enabled: true`。  
 三档都未命中后，才由统一的保留阈值节点负责兜底退出。
 
 ### 保留信用点阈值
@@ -101,7 +102,11 @@ CreditShopping/
 
 ### 自动补信用
 
-某档开启了「自动获取信用点」，且该档「买得起」链命中时，经 `GoToNeedCredit`（`Credit/AutoGetCredits.json`）跳转到 `NeedCredit` 节点（`DijiangRewards/Entry.json`）：
+某档开启了「自动获取信用点」，且该档「买不起」链命中时，`AutoGetCredits`（`Credit/AutoGetCredits.json`）经 `GoToNeedCredit` 跳转到 `NeedCredit` 节点（`DijiangRewards/Entry.json`）；它带 `max_hit: 1`，一轮任务只补一次信用。
+
+`CreditShoppingCreditInsufficientNotice` 排在 `AutoGetCredits` 后面，所以还有补信用机会时先补一次，补完仍买不起才轮到它；播报后回扫描循环继续买。它的判据是三档 `CreditShoppingPriority{N}UnaffordableCondition` 的 `Or`（该档目标物品在架且买不起），不引用 `AutoGetCreditsBuyPriority{N}`，所以不受 auto-get 恒假覆写影响、跨档也生效；档位关闭时由该档位开关的 `No` 分支把对应条件打成恒假。它默认 `enabled: false`，由任一档「无条件购买」的 `Yes` 分支打开。
+
+没开自动补信用时 `AutoGetCredits` 不会命中，这条提示会在第一次买不起时直接播报——这种配置下本来就不存在“补过还没补过”的区别。
 
 1. 回基建会客室，按配置赠送线索或开启线索交流。
 2. 逐条赠送次数由 `CreditShoppingClueSend` 控制（`0` = 不逐条赠送；开启「快速赠予重复线索」时仍会一键赠送）。
@@ -113,8 +118,8 @@ CreditShopping/
 ### 折扣选项
 
 每档的折扣选项改写对应档位的折扣 OCR `expected`，或切到「任意」档。
-数值档只改写 `expected`（如「-25%及以上」）；「任意」档把折扣节点整体换成 `DirectHit`，**不再检查折扣角标**——未打折的商品也会被购买，与 `AutoStockStaple` 的「任意」语义一致。
-折扣规则须同时覆盖买得起与买不起两侧。
+数值档只改写 `expected`（如「-25%及以上」）；「任意」档**不再检查折扣角标**——未打折的商品也会被购买，与 `AutoStockStaple` 的「任意」语义一致。它写的是全色域 `ColorMatch`（`method: 4`、`lower: [0, 0, 0]`、`upper: [255, 255, 255]`），并且**必须在同一个覆写里写死 `roi` 与 `roi_offset`**：覆改写掉 `recognition` 类型时，MaaFramework 会按新类型重新解析识别参数，节点原有的 `roi` / `roi_offset`（含 `assets/resource_adb` 的控制器覆盖）不会被继承，缺省的 `roi` 会在整屏上匹配、识别框退化成整屏，`box_index: 2` 的偏移点击就变成在大框里随机取点。
+折扣规则须同时覆盖买得起与买不起两侧（`*Discount` 与 `*DiscountCannotAfford` 一起改）。
 
 ### 强制策略与刷新
 
@@ -124,12 +129,16 @@ CreditShopping/
 | ---------- | -------------------------------- |
 | 退出 | 不买任意品、不刷新，直接结束 |
 | 购买所有物品 | 购买任意买得起的商品（售罄卡不会被识别）；确认前用 `BuyItemBelowReserve` 按「持有 − 价格」检查保留阈值，不足则取消并停止 |
-| 执行刷新 | 尝试刷新货架；可展开「稳健模式刷新」「直购前检查价格」 |
+| 执行刷新 | 尝试刷新货架；可展开「刷新前检查余额」「直购前检查价格」 |
 
-**稳健刷新**：若「当前信用 − 刷新花费 < 稳健刷新阈值」且架上仍有可买品，则不刷新、改为直接购买。
-该阈值与「保留信用点」是两套独立条件，不要混用。
+**刷新前检查余额**（刷新子选项，默认关）：判据是「当前信用 − 刷新花费 < 余额阈值」，由唯一的门节点 `CreditShoppingRefreshBalanceGate` 判定，阈值来自 `CreditShoppingRefreshBalanceThreshold`（默认 400）。命中后走哪条路线，由子选项「余额不足时改为购买任意物品」改写这个门节点的 `next` 决定：
 
-**直购前检查价格**（刷新子选项，默认开）：开启后，刷新用尽直购 / 稳健改直购在确认前按「持有 − 价格」检查保留阈值，不足则取消并停止；关闭则先买，买完后再由「保留信用点」节点决定是否结束。
+- 关闭（默认）：`next` 直接指向 `CreditShoppingNothingToBuy`，结束任务；同时要求 `CreditShoppingRefreshReserveCreditGate` 读到刷新花费与当前信用，读不到就不刷新。
+- 开启：`next` 指向 `CreditShoppingPrudentRefresh` 和 `RefreshItem`——`CreditShoppingPrudentRefresh` 只负责点架上任意可买品（含无折扣），买不到才继续刷新。
+
+两条路线共用一个门节点和一个余额阈值；该阈值与「保留信用点」是两套独立条件，不要混用。
+
+**直购前检查价格**（刷新子选项，默认开）：开启后，刷新用尽直购 / 余额不足改直购在确认前按「持有 − 价格」检查保留阈值，不足则取消并停止；关闭则先买，买完后再由「保留信用点」节点决定是否结束。
 
 ## 新增商品时需改的路径
 
@@ -146,7 +155,7 @@ CreditShopping/
 | 识别不到目标商品 | 该档物品节点的 `attach`（`IconRecognition.item_ids.*`）与 `IconRecognition` ROI |
 | 买得起却不买 | 该档保留阈值 / 无条件购买开关 |
 | 买不起不补信用 | 该档 AutoGetCredits 开关；买不起侧折扣与价格颜色阈值 |
-| 刷新行为异常 | `CreditShoppingForce`；稳健刷新阈值 |
+| 刷新行为异常 | `CreditShoppingForce`；`CreditShoppingRefreshBalanceGate`（含余额阈值） |
 | 选项间行为不一致 | `CreditShopping.json` 的 `pipeline_override` 与扫描 `next` 顺序 |
 
 维护时分四层定位：入口（`GoToShop.json`）→ 扫描决策（`Flow/`）→ 识别链（`Item/` + `ShelfChecks.json`）→ 参数装配（任务选项 `attach`）。

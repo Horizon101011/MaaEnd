@@ -6,11 +6,14 @@ on:
       - "v2"
     paths:
       - ".github/workflows/check.yml"
+      - "Android/profile.yaml"
+      - "tools/check_android_profile.py"
       - "tools/validate_schema.py"
       - "assets/**"
       - "!assets/resource/model"
       - "tools/schema/**"
       - "package.json"
+      - "pnpm-lock.yaml"
       - "maatools.config.mts"
       - "pyproject.toml"
       - "uv.lock"
@@ -20,11 +23,14 @@ on:
       - "**"
     paths:
       - ".github/workflows/check.yml"
+      - "Android/profile.yaml"
+      - "tools/check_android_profile.py"
       - "tools/validate_schema.py"
       - "assets/**"
       - "!assets/resource/model"
       - "tools/schema/**"
       - "package.json"
+      - "pnpm-lock.yaml"
       - "maatools.config.mts"
       - "pyproject.toml"
       - "uv.lock"
@@ -61,10 +67,13 @@ jobs:
           pnpm i
           pnpm run check
 
+      - name: Check Android profile
+        run: uv run tools/check_android_profile.py
+
       - name: Validate JSON Schema
         run: >-
           uv run tools/validate_schema.py
           --resource-dirs assets/resource
-          --overlay-dirs assets/resource_adb/pipeline assets/resource_cloud/pipeline assets/resource_linux/pipeline assets/resource_macos/pipeline
+          --overlay-dirs assets/resource_adb/pipeline assets/resource_cloud/pipeline assets/resource_cloud_web/pipeline assets/resource_linux/pipeline assets/resource_macos/pipeline
           --exclude-dirs assets/resource/gamedata assets/resource/image assets/resource/model
           --task-dirs assets/tasks

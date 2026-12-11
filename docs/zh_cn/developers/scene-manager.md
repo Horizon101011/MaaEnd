@@ -58,10 +58,17 @@ SceneManager 使用 MaaFramework 的 `[JumpBack]` 机制，将场景接口组织
 | 大世界 | `SceneEnterWorldDijiang` | 进入帝江号大世界 |
 | 大世界 | `SceneEnterWorldValleyIVTheHub` | 进入四号谷地-枢纽区大世界 |
 | 大世界 | `SceneEnterWorldFactory` | 进入大世界工厂模式 |
+| 大世界 | `SceneEnterWorldExplore` | 进入大世界探索模式（在工厂模式时切换） |
 | 地图 | `SceneEnterMapDijiang` | 进入帝江号地图界面 |
 | 地图 | `SceneEnterMapValleyIVTheHub` | 进入四号谷地-枢纽区地图界面 |
 | 菜单 | `SceneEnterMenuList` | 进入菜单总列表 |
 | 菜单 | `SceneEnterMenuMission` | 进入任务界面 |
+| 菜单 | `SceneEnterMenuMissionAll` | 进入任务界面-进行中（ALL）页签 |
+| 菜单 | `SceneEnterMenuMissionMain` | 进入任务界面-主线任务页签 |
+| 菜单 | `SceneEnterMenuMissionExploration` | 进入任务界面-探索任务页签 |
+| 菜单 | `SceneEnterMenuMissionSide` | 进入任务界面-支线任务页签 |
+| 菜单 | `SceneEnterMenuMissionEvent` | 进入任务界面-活动任务页签 |
+| 菜单 | `SceneEnterMenuMissionCommission` | 进入任务界面-委派任务页签 |
 | 菜单 | `SceneEnterMenuRegionalDevelopment` | 进入地区建设菜单 |
 | 菜单 | `SceneEnterMenuEvent` | 进入活动菜单 |
 | 菜单 | `SceneEnterMenuProtocolPass` | 进入通行证菜单 |
@@ -81,6 +88,9 @@ SceneManager 使用 MaaFramework 的 `[JumpBack]` 机制，将场景接口组织
 | 菜单 | `SceneEnterMenuSettingPlatformAccount` | 进入设置-平台与账户（仅 PC） |
 | 菜单 | `SceneEnterMenuSettingOthers` | 进入设置-其他（仅 PC） |
 | 菜单 | `SceneEnterMenuHeadhunt` | 进入干员寻访界面 |
+| 菜单 | `SceneEnterMenuOperationalManualIndex` | 进入行动手册-索引 |
+| 菜单 | `SceneEnterMenuOperationalManualDaily` | 进入行动手册-日常 |
+| 菜单 | `SceneEnterMenuOperationalManualSimulation` | 进入行动手册-模拟 |
 | 菜单 | `SceneEnterMenuOperationalManualUmbralMonument` | 进入行动手册-影拓丰碑 |
 | 菜单 | `SceneEnterMenuOperationalManualWarEcho` | 进入行动手册-战争回响 |
 | 辅助 | `SceneDialogConfirm` | 点击对话框确认按钮 |
@@ -180,6 +190,7 @@ SceneManager 使用 MaaFramework 的 `[JumpBack]` 机制，将场景接口组织
 | `SceneEnterMapWulingNorthWulingExclusionZone` | 从任意界面进入武陵-北部禁区地图界面 |
 | `SceneEnterMapWulingSnowyForest` | 从任意界面进入武陵-雪松林地图界面 |
 | `SceneEnterMapWulingSisPainting` | 从任意界面进入武陵-祀的画地图界面 |
+| `SceneEnterMapWulingOldDam` | 从任意界面进入武陵-旧水坝地图界面 |
 | `SceneEnterWorldWulingWulingCityCore` | 从任意界面进入武陵-武陵城核心区大世界 |
 | `SceneEnterWorldWulingMarkerStoneCore` | 从任意界面进入武陵-首墩核心区大世界 |
 

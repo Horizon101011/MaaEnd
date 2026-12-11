@@ -11,19 +11,24 @@
                 "ArenaOfGames.CheckHand",
                 "AutoFightEntryRecognition",
                 "AutoMissionMatchQuest",
-                "AutoSellPriceCompareRecognition",
+                "AutoSellDownArrowRecognition",
                 "AutoSellScanItemRecognition",
                 "AutoStockpile.Recognition",
                 "BatchAddFriendsStrangersPickRowRecognition",
+                "EssenceRewardRecognition",
                 "EssenceFilterAfterBattleNthRecognition",
                 "EssenceGridAdvanceRecognition",
                 "EssenceGridPendingRecognition",
+                "EssenceGridDetailRecognition",
+                "EveryNthHit",
                 "ExpendableRecognition",
                 "ExpressionRecognition",
                 "IconRecognition",
-                "ImageCheckNotPassedRecognition",
+                "InnkeepingMenuRecognition",
+                "InnkeepingOrderRecognition",
                 "IntelArchiveScanDetailRecognition",
                 "IntelArchiveScanItemsRecognition",
+                "IsWin32FrontController",
                 "ItemDataReady",
                 "ItemQuantitySatisfied",
                 "ItemTransferSameItemRecognition",
@@ -44,17 +49,19 @@
                 "PuzzleRecognition",
                 "ReceptionRoomExchangeCountdownWithinThresholdRecognition",
                 "ReceptionRoomWaitExchangeKeepAliveDueRecognition",
+                "RunOnce",
                 "ScheduleRecognition",
-                "ScreenshotStableRecognition",
                 "ScrollbarCompleteRecognition",
                 "ScrollbarRecognition",
                 "SeizeDeliveryJobsFindTargetRecognition",
                 "SeizeDeliveryJobsScanTargetRecognition",
                 "TextInputExhaustedRecognition",
-                "TrialOfSwordmancy.Recognize",
-                "TrialOfSwordmancy.RecognizeAband",
+                "TrialOfSwordmancy.RecognizeBoard",
                 "TrialOfSwordmancy.RecognizeDeck",
+                "TrialOfSwordmancy.RecognizeFullDeck",
+                "TrialOfSwordmancy.RecognizeRemainAbandon",
                 "VisitFriendsBtwSellFinishedRecognition",
+                "WindowOcclusion",
                 "autoEcoFarmCalculateSwipeTarget",
                 "autoEcoFarmFindNearestRecognitionResult"
             ]
@@ -124,6 +131,35 @@
                                 "type": "integer",
                                 "minimum": 0,
                                 "maximum": 5
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "if": {
+                "type": "object",
+                "required": ["custom_recognition"],
+                "properties": {"custom_recognition": {"const": "EveryNthHit"}}
+            },
+            "then": {
+                "type": "object",
+                "required": ["custom_recognition_param"],
+                "properties": {
+                    "custom_recognition_param": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                            "key",
+                            "every"
+                        ],
+                        "properties": {
+                            "key": {"type": "string", "minLength": 1},
+                            "every": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 2147483647
                             }
                         }
                     }
@@ -314,7 +350,10 @@
                             },
                             "order_by": {
                                 "type": "string",
-                                "enum": [ "score", "natural" ],
+                                "enum": [
+                                    "score",
+                                    "natural"
+                                ],
                                 "default": "score",
                                 "title": "Result Order",
                                 "description": "Sort accepted results by descending score, or in natural row-by-row order from left to right. Does not change which match deduplication keeps."

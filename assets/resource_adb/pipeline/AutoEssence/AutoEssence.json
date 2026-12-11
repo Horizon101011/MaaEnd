@@ -10,7 +10,7 @@
                     270,
                     290
                 ],
-                "template": "AdbOnly/AutoEssence/EssenceTrigger.png",
+                "template": "AutoEssence/EssenceTrigger.png",
                 "green_mask": true,
                 "threshold": 0.75
             }
@@ -27,7 +27,7 @@
                     312
                 ],
                 "template": [
-                    "AdbOnly/AutoEssence/EssenceTrigger.png",
+                    "AutoEssence/EssenceTrigger.png",
                     "MapNavigator/ObstacleDevice/InteractButton.png"
                 ]
             }
@@ -72,6 +72,24 @@
             }
         }
     },
+    "__AutoEssenceRecoEssenceObtainButton": {
+        "desc": "寻找领取奖励的状态（仅识别，ADB）",
+        "recognition": {
+            "type": "TemplateMatch",
+            "param": {
+                "roi": [
+                    660,
+                    280,
+                    290,
+                    320
+                ],
+                "template": "AutoEssence/EssenceObtain.png",
+                "green_mask": true,
+                "threshold": 0.55,
+                "order_by": "Score"
+            }
+        }
+    },
     "AutoEssenceClickObtainButton": {
         "desc": "识别领取奖励的大世界按钮（ADB）；等待与复检流程沿用主 Pipeline",
         "recognition": {
@@ -83,7 +101,7 @@
                     290,
                     320
                 ],
-                "template": "AdbOnly/AutoEssence/EssenceObtain.png",
+                "template": "AutoEssence/EssenceObtain.png",
                 "green_mask": true,
                 "threshold": 0.55,
                 "order_by": "Score"
@@ -101,7 +119,7 @@
                     290,
                     320
                 ],
-                "template": "AdbOnly/AutoEssence/EssenceObtain.png",
+                "template": "AutoEssence/EssenceObtain.png",
                 "green_mask": true,
                 "threshold": 0.55,
                 "order_by": "Score"
@@ -122,27 +140,14 @@
             }
         }
     },
-    "__AutoEssenceEngraveCondition1HighlightColor": {
+    "__AutoEssenceEngraveConditionRowHighlightColor": {
         "recognition": {
             "type": "ColorMatch",
             "param": {
                 "roi": [
                     715,
                     540,
-                    330,
-                    45
-                ]
-            }
-        }
-    },
-    "__AutoEssenceEngraveCondition2HighlightColor": {
-        "recognition": {
-            "type": "ColorMatch",
-            "param": {
-                "roi": [
-                    1055,
-                    540,
-                    170,
+                    510,
                     45
                 ]
             }

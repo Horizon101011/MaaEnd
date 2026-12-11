@@ -405,46 +405,6 @@
             "__ScenePrivateMapOverview_region01_EnterMap_map01_lv007"
         ]
     },
-    "__ScenePrivateMapValleyIVOriginiumScienceParkEnterWorldAnchor": {
-        "desc": "在四号谷地-源石研究园地图界面，进入[锚点]大世界",
-        "recognition": "And",
-        "all_of": [
-            "InMapValleyIVOriginiumSciencePark"
-        ],
-        "pre_delay": 0,
-        "post_delay": 0,
-        "next": [
-            "__ScenePrivateMapTeleportSuccess",
-            "[JumpBack]SceneMapLayerSwitchToMain",
-            "[JumpBack]__ScenePrivateMapFilterClear",
-            "[JumpBack]__ScenePrivateMapZoomOut",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep0Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep1Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep2Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep3Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep4Anchor"
-        ]
-    },
-    "__ScenePrivateMapValleyIVOriginLodespringEnterWorldAnchor": {
-        "desc": "在四号谷地-矿脉源区地图界面，进入[锚点]大世界",
-        "recognition": "And",
-        "all_of": [
-            "InMapValleyIVOriginLodespring"
-        ],
-        "pre_delay": 0,
-        "post_delay": 0,
-        "next": [
-            "__ScenePrivateMapTeleportSuccess",
-            "[JumpBack]SceneMapLayerSwitchToMain",
-            "[JumpBack]__ScenePrivateMapFilterClear",
-            "[JumpBack]__ScenePrivateMapZoomOut",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep0Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep1Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep2Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep3Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep4Anchor"
-        ]
-    },
     "__ScenePrivateMapValleyIVTheHubEnterWorldAnchorWithPick": {
         "desc": "在四号谷地-枢纽区地图界面，进入[锚点]大世界",
         "recognition": "And",
@@ -458,7 +418,28 @@
             "[JumpBack]SceneMapLayerSwitchToMain",
             "[JumpBack]__ScenePrivateMapZoomOut",
             "[JumpBack][Anchor]__ScenePrivateMapTeleportPickAnchor"
-        ]
+        ],
+        "focus": {
+            "Node.PipelineNode.Failed": "$task.SceneManager.focus.teleport_failed"
+        }
+    },
+    "__ScenePrivateMapValleyIVOriginiumScienceParkEnterWorldAnchorWithPick": {
+        "desc": "在四号谷地-源石研究园地图界面，进入[锚点]大世界",
+        "recognition": "And",
+        "all_of": [
+            "InMapValleyIVOriginiumSciencePark"
+        ],
+        "pre_delay": 0,
+        "post_delay": 0,
+        "next": [
+            "__ScenePrivateMapTeleportSuccess",
+            "[JumpBack]SceneMapLayerSwitchToMain",
+            "[JumpBack]__ScenePrivateMapZoomOut",
+            "[JumpBack][Anchor]__ScenePrivateMapTeleportPickAnchor"
+        ],
+        "focus": {
+            "Node.PipelineNode.Failed": "$task.SceneManager.focus.teleport_failed"
+        }
     },
     "__ScenePrivateMapValleyIVOriginLodespringEnterWorldAnchorWithPick": {
         "desc": "在四号谷地-矿脉源区地图界面，进入[锚点]大世界",
@@ -473,7 +454,10 @@
             "[JumpBack]SceneMapLayerSwitchToMain",
             "[JumpBack]__ScenePrivateMapZoomOut",
             "[JumpBack][Anchor]__ScenePrivateMapTeleportPickAnchor"
-        ]
+        ],
+        "focus": {
+            "Node.PipelineNode.Failed": "$task.SceneManager.focus.teleport_failed"
+        }
     },
     "__ScenePrivateMapValleyIVPowerPlateauEnterWorldAnchorWithPick": {
         "desc": "在四号谷地-供能高地地图界面，进入[锚点]大世界",
@@ -488,7 +472,10 @@
             "[JumpBack]SceneMapLayerSwitchToMain",
             "[JumpBack]__ScenePrivateMapZoomOut",
             "[JumpBack][Anchor]__ScenePrivateMapTeleportPickAnchor"
-        ]
+        ],
+        "focus": {
+            "Node.PipelineNode.Failed": "$task.SceneManager.focus.teleport_failed"
+        }
     },
     "__ScenePrivateMapValleyIVValleyPassEnterWorldAnchorWithPick": {
         "desc": "在四号谷地-谷地通道地图界面，进入[锚点]大世界",
@@ -503,7 +490,10 @@
             "[JumpBack]SceneMapLayerSwitchToMain",
             "[JumpBack]__ScenePrivateMapZoomOut",
             "[JumpBack][Anchor]__ScenePrivateMapTeleportPickAnchor"
-        ]
+        ],
+        "focus": {
+            "Node.PipelineNode.Failed": "$task.SceneManager.focus.teleport_failed"
+        }
     },
     "__ScenePrivateMapValleyIVAburreyQuarryEnterWorldAnchorWithPick": {
         "desc": "在四号谷地-阿伯莉采石场地图界面，进入[锚点]大世界",
@@ -518,27 +508,10 @@
             "[JumpBack]SceneMapLayerSwitchToMain",
             "[JumpBack]__ScenePrivateMapZoomOut",
             "[JumpBack][Anchor]__ScenePrivateMapTeleportPickAnchor"
-        ]
-    },
-    "__ScenePrivateMapValleyIVPowerPlateauEnterWorldAnchor": {
-        "desc": "在四号谷地-供能高地地图界面，进入[锚点]大世界",
-        "recognition": "And",
-        "all_of": [
-            "InMapValleyIVPowerPlateau"
         ],
-        "pre_delay": 0,
-        "post_delay": 0,
-        "next": [
-            "__ScenePrivateMapTeleportSuccess",
-            "[JumpBack]SceneMapLayerSwitchToMain",
-            "[JumpBack]__ScenePrivateMapFilterClear",
-            "[JumpBack]__ScenePrivateMapZoomOut",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep0Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep1Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep2Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep3Anchor",
-            "[JumpBack][Anchor]__ScenePrivateMapSwipeToStep4Anchor"
-        ]
+        "focus": {
+            "Node.PipelineNode.Failed": "$task.SceneManager.focus.teleport_failed"
+        }
     },
     "__ScenePrivateMapValleyIVTheHubEnterTeleport": {
         "desc": "在四号谷地-枢纽区地图界面，随机选择一个传送点进入",

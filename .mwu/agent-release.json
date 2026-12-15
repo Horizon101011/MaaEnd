@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "platforms": {
     "linux-aarch64": {
-      "buildId": "30623e9e47c2b7d14c701bf0",
-      "releaseTag": "agents-linux-aarch64-30623e9e47c2b7d14c701bf0",
-      "bundle": "maaend-agents-linux-aarch64-30623e9e47c2b7d14c701bf0.tar.gz",
-      "checksum": "maaend-agents-linux-aarch64-30623e9e47c2b7d14c701bf0.tar.gz.sha256",
-      "manifest": "maaend-agents-linux-aarch64-30623e9e47c2b7d14c701bf0.manifest.json",
-      "maafwCompatVersion": "v5.15.0",
+      "buildId": "42615f9d18b11a99fdb6ae92",
+      "releaseTag": "agents-linux-aarch64-42615f9d18b11a99fdb6ae92",
+      "bundle": "maaend-agents-linux-aarch64-42615f9d18b11a99fdb6ae92.tar.gz",
+      "checksum": "maaend-agents-linux-aarch64-42615f9d18b11a99fdb6ae92.tar.gz.sha256",
+      "manifest": "maaend-agents-linux-aarch64-42615f9d18b11a99fdb6ae92.manifest.json",
+      "maafwCompatVersion": "v6.1.0-rc.1",
       "maadepsVersion": "v3.0.2",
       "source": {
         "goTree": "ab2486391769a8a835f4f6de1a3a8d2df3a19844",

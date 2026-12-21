@@ -2,16 +2,16 @@
   "schemaVersion": 1,
   "platforms": {
     "linux-aarch64": {
-      "buildId": "500364975e41fb9fda9baf33",
-      "releaseTag": "agents-linux-aarch64-500364975e41fb9fda9baf33",
-      "bundle": "maaend-agents-linux-aarch64-500364975e41fb9fda9baf33.tar.gz",
-      "checksum": "maaend-agents-linux-aarch64-500364975e41fb9fda9baf33.tar.gz.sha256",
-      "manifest": "maaend-agents-linux-aarch64-500364975e41fb9fda9baf33.manifest.json",
+      "buildId": "4cc32b31506b90474539ccb7",
+      "releaseTag": "agents-linux-aarch64-4cc32b31506b90474539ccb7",
+      "bundle": "maaend-agents-linux-aarch64-4cc32b31506b90474539ccb7.tar.gz",
+      "checksum": "maaend-agents-linux-aarch64-4cc32b31506b90474539ccb7.tar.gz.sha256",
+      "manifest": "maaend-agents-linux-aarch64-4cc32b31506b90474539ccb7.manifest.json",
       "maafwCompatVersion": "v6.1.0-rc.1",
       "maadepsVersion": "v3.0.2",
       "source": {
-        "goTree": "f0cad8b146e07286e70114ffdc2edd58b1924e10",
-        "cppTree": "0c837a009ae445078c0c9b881a7153382241428d",
+        "goTree": "9761eb899f36e52d4c0e6c3f5aa7f14340e6248f",
+        "cppTree": "d48aa1df41225450633198fe791634f42c8a675a",
         "setupTree": "a5d81d014153f3c30052d72c2c9616eba002afcf",
         "pyprojectBlob": "f255327974d880531a53c1b041c7fe66316db086",
         "workflowBlob": "9d8bf16316c513ea4647efa971f4c04ce10c4073"
